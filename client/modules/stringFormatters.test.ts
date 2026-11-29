@@ -100,6 +100,13 @@ describe("stringFormatters", () => {
         new Date(sevenDaysAgo).toLocaleDateString(),
       );
     });
+
+    it("shows a future timestamp as its locale date", () => {
+      const tomorrow = Date.now() + 24 * 60 * 60 * 1000;
+      expect(formatRelativeTime(tomorrow)).toBe(
+        new Date(tomorrow).toLocaleDateString(),
+      );
+    });
   });
 
   describe("searchWithFuzzy", () => {

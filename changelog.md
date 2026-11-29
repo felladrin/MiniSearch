@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-11-29
+
+- Future timestamps now show their locale date instead of being reported as just now.
+
 ## 2026-11-28
 
 - A unit conversion now shows as an instant answer, with no model in the loop. SearXNG already works one out for a query like `5 m to ft` (it answers `16.4041994751 ft`); MiniSearch was throwing that answer away. It now shows in a small "Unit conversion" card above the results, and it shows even when the search found no web results at all: the converter reads the query itself and needs no search engine, so a conversion still answers on an instance whose engines are blocked, rate-limited or down, as long as the request reaches SearXNG (it does not while the search circuit is open, which is most of the time on the Hugging Face Space). When the engines are the ones that failed and a fallback search is configured, the fallback still supplies the web results. Only the converter's own answers are shown. An engine's are not: the currency engine read `5 m to ft` as `5.0 LSL = 97.4461855875 HUF`. The value is kept with the cached results, so a search served from the cache shows it too.
