@@ -5,6 +5,7 @@ Notable changes, grouped by date, most recent first.
 ## 2026-11-29
 
 - Future timestamps now show their locale date instead of being reported as just now.
+- History date groups now use calendar-day boundaries, so entries stay in the correct bucket across daylight-saving transitions.
 
 ## 2026-11-28
 

@@ -84,8 +84,10 @@ export function groupSearchResultsByDate<T>(
   const groups: Record<string, Array<{ item: T; timestamp: number }>> = {};
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-  const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const weekAgo = new Date(today);
+  weekAgo.setDate(weekAgo.getDate() - 7);
 
   for (const result of items) {
     const date = new Date(result.timestamp);
