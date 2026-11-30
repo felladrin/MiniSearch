@@ -4,6 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-11-30
 
+- A long question in the follow-up box no longer scrolls behind its own microphone. The scrollbar sits at the box's right edge whatever the text padding, so the microphone was drawn on top of it and the bar could not be grabbed there. The box now keeps that strip for the scrollbar and the icons start to the left of it, on every platform and whatever width the browser's scrollbar is. The box also gains an "X" next to the microphone that clears what you typed; it shows only when there is something to clear.
 - Page excerpts now stay within their shared token budget when they are shortened, leaving the rest of the model's context available for the answer.
 - Searches whose query text resembles cache-key metadata no longer reuse results cached for a different query or filter.
 
