@@ -618,9 +618,12 @@ const searchService = {
   /**
    * The limit, the time range and the language are part of the key, so neither
    * a different limit nor a different period nor a different language can read
-   * another one's results. A search with no language and an Anytime search add
-   * nothing, so they keep reading the entries cached before those settings
-   * existed.
+   * another one's results. The tuple is encoded as JSON rather than appended to
+   * the query, because query text that reads like an option suffix - a search
+   * for `search::limit=5` - would otherwise build another search's key and
+   * return that search's results. A search with no language and an Anytime
+   * search normalize to the same tuple, so they keep reading each other's
+   * entries.
    */
   async hashQuery(
     query: string,
@@ -628,9 +631,12 @@ const searchService = {
     timeRange?: SearchTimeRange,
     language?: string,
   ): Promise<string> {
-    let input = limit !== undefined ? `${query}::limit=${limit}` : query;
-    if (timeRange && timeRange !== "any") input += `::time_range=${timeRange}`;
-    if (language) input += `::language=${language}`;
+    const input = JSON.stringify([
+      query,
+      limit ?? null,
+      timeRange && timeRange !== "any" ? timeRange : null,
+      language || null,
+    ]);
     const hash = await sha256(input);
     // 16 hex chars are enough for a cache key.
     return hash.slice(0, 16);
