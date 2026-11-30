@@ -219,7 +219,10 @@ parses the results. A header is absent on every other response, including a
 search that asked for no time range and no language, and the client names
 whichever was lost above the results it got that way: "Time filter not applied
 to these results", "Language not applied to these results", or "Time filter and
-language not applied to these results".
+language not applied to these results". The client shows the language half only
+when Search Language names a language the user chose; on the default Browser
+language, and on Detect from the query and Any language, a language the fallback
+could not apply goes unmentioned, since no particular language was asked for.
 
 A text search can also carry a unit conversion, in
 `X-Search-Unit-Conversion`. SearXNG runs a `unit_converter` plugin over the

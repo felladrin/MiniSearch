@@ -1,4 +1,5 @@
 import { Alert, Button, Group, Text } from "@mantine/core";
+import { isSpecificSearchLanguage } from "@shared/searchLanguage";
 import { IconInfoCircle, IconRefresh } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import {
@@ -36,9 +37,15 @@ export default function TextSearchResults() {
   // One note naming whichever filters the results are missing, so a search that
   // came back wide says so instead of passing for the narrow one that was
   // asked for.
+  //
+  // The language half only speaks when the user named a language. Search
+  // Language defaults to Browser language, which sends the browser's own
+  // locale rather than one anyone asked for, so on the default setting a search
+  // that lost its language has nothing to report and stays quiet.
+  const languageAskedFor = isSpecificSearchLanguage(settings.searchLanguage);
   const unappliedNote = [
     timeFilterNotApplied && "time filter",
-    languageNotApplied && "language",
+    languageAskedFor && languageNotApplied && "language",
   ]
     .filter(Boolean)
     .join(" and ")

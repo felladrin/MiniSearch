@@ -78,6 +78,29 @@ export function resolveSearchLanguage(
 }
 
 /**
+ * The choices that ask for no language in particular: the default, which sends
+ * whatever locale the browser happens to be in, and the two that leave the
+ * choice to SearXNG. Every other choice names a language the user picked.
+ */
+const unspecifiedSearchLanguages: readonly SearchLanguage[] = [
+  "browser",
+  "auto",
+  "all",
+];
+
+/**
+ * Whether this setting asks for one specific language, the way only a choice
+ * the user made by hand does. "Browser language" is the default and asks for
+ * the browser's own locale, "Detect from the query" and "Any language" ask for
+ * none, so none of the three states a language to hold the results to.
+ */
+export function isSpecificSearchLanguage(
+  setting: SearchLanguage | undefined,
+): boolean {
+  return setting !== undefined && !unspecifiedSearchLanguages.includes(setting);
+}
+
+/**
  * Set to `false` on a search response whose requested language could not be
  * applied, which happens when a fallback provider answers a text search: those
  * take only a query and a count. The header is absent when the language was
