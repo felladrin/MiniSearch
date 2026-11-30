@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isSearxngLanguage,
+  isSpecificSearchLanguage,
   resolveSearchLanguage,
   searchLanguageOptions,
 } from "./searchLanguage";
@@ -36,6 +37,24 @@ describe("resolveSearchLanguage", () => {
 
   it("sends nothing for a search that has no language setting at all", () => {
     expect(resolveSearchLanguage(undefined, "en-US")).toBeUndefined();
+  });
+});
+
+describe("isSpecificSearchLanguage", () => {
+  it("reads the three choices that name no language as unspecified", () => {
+    // "Browser language" is the default and sends the browser's own locale,
+    // which the user never picked.
+    expect(isSpecificSearchLanguage("browser")).toBe(false);
+    expect(isSpecificSearchLanguage("auto")).toBe(false);
+    expect(isSpecificSearchLanguage("all")).toBe(false);
+    expect(isSpecificSearchLanguage(undefined)).toBe(false);
+  });
+
+  it("reads every locale the settings select offers as specific", () => {
+    for (const { value } of searchLanguageOptions) {
+      if (value === "browser" || value === "auto" || value === "all") continue;
+      expect(isSpecificSearchLanguage(value)).toBe(true);
+    }
   });
 });
 
