@@ -5,6 +5,7 @@ Notable changes, grouped by date, most recent first.
 ## 2026-11-30
 
 - The answer card no longer offers "Copy as Markdown" and "Download as Markdown". They sat next to "Copy response" and copied or saved the answer as a standalone Markdown document, with a "Sources" list and a line saying what was searched and when. That is a second way to get what the copy button already gives, and a single answer saved as a file is rarely what you want, so both are gone. Regenerate, read aloud, expand and copy are unchanged.
+- The "Language not applied to these results" note now shows only when Search Language is set to a language you chose yourself. It used to show on any search a fallback provider answered, and Search Language defaults to Browser language, which sends the browser's own locale without anyone asking, so on an instance that leans on the fallback it appeared on nearly every search and named a language nobody had picked. "Detect from the query" and "Any language" stay quiet too. The time filter half of the note is unchanged.
 - Page excerpts now stay within their shared token budget when they are shortened, leaving the rest of the model's context available for the answer.
 - Searches whose query text resembles cache-key metadata no longer reuse results cached for a different query or filter.
 
