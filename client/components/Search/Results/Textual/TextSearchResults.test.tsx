@@ -2,6 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  settingsPubSub,
   textSearchLanguagePubSub,
   textSearchResultsPubSub,
   textSearchStalePubSub,
@@ -9,6 +10,7 @@ import {
   textSearchTimeFilterPubSub,
   textSearchUnitConversionPubSub,
 } from "@/modules/pubSub";
+import { defaultSettings } from "@/modules/settings";
 import type { TextSearchResults as TextSearchResultList } from "@/modules/types";
 import TextSearchResults from "./TextSearchResults";
 
@@ -28,6 +30,7 @@ const [setTextSearchStale] = textSearchStalePubSub;
 const [setTextSearchTimeFilterNotApplied] = textSearchTimeFilterPubSub;
 const [setTextSearchLanguageNotApplied] = textSearchLanguagePubSub;
 const [setTextSearchUnitConversion] = textSearchUnitConversionPubSub;
+const [setSettings] = settingsPubSub;
 
 const results: TextSearchResultList = [
   ["A result", "Its snippet", "https://example.com"],
@@ -49,6 +52,7 @@ function renderTextSearchResults() {
 
 beforeEach(() => {
   act(() => {
+    setSettings({ ...defaultSettings, searchLanguage: "es" });
     setTextSearchState("completed");
     setTextSearchResults(results);
   });
@@ -109,6 +113,46 @@ describe("TextSearchResults", () => {
     // One note for both, not two notes for the same outage.
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
     expect(screen.queryByText(LANGUAGE_NOTE)).not.toBeInTheDocument();
+  });
+
+  it.each(["browser", "auto", "all"] as const)(
+    "says nothing about the language on the %s setting, which asks for no language in particular",
+    (searchLanguage) => {
+      // Search Language defaults to Browser language, which sends the browser's
+      // own locale, so the server reports the language was lost on most
+      // searches that fell back. Nobody asked for that language, so the note
+      // would be noise on every one of them.
+      act(() => {
+        setSettings({ ...defaultSettings, searchLanguage });
+        setTextSearchLanguageNotApplied(true);
+      });
+      renderTextSearchResults();
+
+      expect(screen.queryByText(LANGUAGE_NOTE)).not.toBeInTheDocument();
+      expect(screen.getByLabelText("Text results")).toBeInTheDocument();
+    },
+  );
+
+  it("still names the time filter on the default setting", () => {
+    act(() => {
+      setSettings({ ...defaultSettings, searchLanguage: "browser" });
+      setTextSearchTimeFilterNotApplied(true);
+      setTextSearchLanguageNotApplied(true);
+    });
+    renderTextSearchResults();
+
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+    expect(screen.queryByText(BOTH_NOTE)).not.toBeInTheDocument();
+  });
+
+  it("names a language the user picked from the list", () => {
+    act(() => {
+      setSettings({ ...defaultSettings, searchLanguage: "ja" });
+      setTextSearchLanguageNotApplied(true);
+    });
+    renderTextSearchResults();
+
+    expect(screen.getByText(LANGUAGE_NOTE)).toBeInTheDocument();
   });
 
   it("shows the conversion the search came back with above the results", () => {
