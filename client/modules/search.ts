@@ -628,9 +628,26 @@ const searchService = {
     timeRange?: SearchTimeRange,
     language?: string,
   ): Promise<string> {
-    let input = limit !== undefined ? `${query}::limit=${limit}` : query;
-    if (timeRange && timeRange !== "any") input += `::time_range=${timeRange}`;
-    if (language) input += `::language=${language}`;
+    // Keep legacy keys for ordinary queries; suffix-looking query text needs
+    // an unambiguous tuple so it cannot impersonate search options.
+    const hasCacheKeySuffix = /::(?:limit|time_range|language|query)=/.test(
+      query,
+    );
+    let input: string;
+    if (hasCacheKeySuffix) {
+      input = `::query=${JSON.stringify([
+        query,
+        limit ?? null,
+        timeRange && timeRange !== "any" ? timeRange : null,
+        language || null,
+      ])}`;
+    } else {
+      input = limit !== undefined ? `${query}::limit=${limit}` : query;
+      if (timeRange && timeRange !== "any")
+        input += `::time_range=${timeRange}`;
+      if (language) input += `::language=${language}`;
+    }
+
     const hash = await sha256(input);
     // 16 hex chars are enough for a cache key.
     return hash.slice(0, 16);

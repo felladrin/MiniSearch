@@ -93,6 +93,20 @@ describe("Search Module", () => {
       expect(result1).not.toBe(result2);
     });
 
+    it("should distinguish literal cache-key suffixes from search options", async () => {
+      const { hashQuery } = searchModule.searchServiceInstance;
+
+      expect(await hashQuery("query::limit=5")).not.toBe(
+        await hashQuery("query", 5),
+      );
+      expect(await hashQuery("query::time_range=week")).not.toBe(
+        await hashQuery("query", undefined, "week"),
+      );
+      expect(await hashQuery("query::language=en-US")).not.toBe(
+        await hashQuery("query", undefined, undefined, "en-US"),
+      );
+    });
+
     it("should include limit in the hash so different limits produce different keys", async () => {
       const hashNoLimit =
         await searchModule.searchServiceInstance.hashQuery("test query");
@@ -660,6 +674,24 @@ describe("Search Module", () => {
       await searchModule.searchText("query A");
       await searchModule.searchText("query B");
       expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("should not reuse results when a query contains a cache-key suffix", async () => {
+      const literalQueryResults: string[][] = [
+        ["Literal query", "Literal snippet", "https://literal.example.com"],
+      ];
+      const limitedQueryResults: string[][] = [
+        ["Limited query", "Limited snippet", "https://limited.example.com"],
+      ];
+      mockFetch
+        .mockResolvedValueOnce(searchResponse(literalQueryResults))
+        .mockResolvedValueOnce(searchResponse(limitedQueryResults));
+
+      await searchModule.searchText("search::limit=5");
+      const outcome = await searchModule.searchText("search", 5);
+
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(outcome.results).toEqual(limitedQueryResults);
     });
 
     it("should treat different limits as separate cache entries", async () => {
