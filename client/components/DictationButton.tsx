@@ -22,8 +22,9 @@ export const dictationButtonWidth = 34;
 /**
  * Mantine's input border. The button is inset by it so its hover and
  * recording fills stay inside the field instead of painting over its border.
+ * Exported because the clear button that sits beside it is inset the same way.
  */
-const fieldBorderWidth = 1;
+export const fieldBorderWidth = 1;
 
 interface DictationButtonProps {
   /** Reads the current field content, so dictation appends to it. */

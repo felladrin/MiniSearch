@@ -1,5 +1,14 @@
-import { Button, Group, Select, Stack, Textarea } from "@mantine/core";
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Select,
+  Stack,
+  Textarea,
+  Tooltip,
+} from "@mantine/core";
 import { searchTimeRangeOptions } from "@shared/searchTimeRange";
+import { IconX } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import {
   type ChangeEvent,
@@ -14,6 +23,7 @@ import {
 import { useLocation } from "wouter";
 import DictationButton, {
   dictationButtonWidth,
+  fieldBorderWidth,
 } from "@/components/DictationButton";
 import { useHistoryRestore } from "@/hooks/useHistoryRestore";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
@@ -30,9 +40,32 @@ import {
 import { sleepUntilIdle } from "@/modules/sleep";
 import { searchAndRespond } from "@/modules/textGeneration";
 import HistoryButton from "../History/HistoryButton";
+import QuickSettingsMenu, { type QuickSettingsItem } from "./QuickSettingsMenu";
 
-/** Keeps the query text off the dictation button that floats over it. */
+/** Keeps the query text off the buttons that float over the field's end. */
 const dictationGutter = 4;
+
+/**
+ * The clear button's own width. It is reserved whether or not the field holds
+ * text, so the dictation button never moves when the clear button appears:
+ * a transcript landing in an empty field would otherwise slide the microphone
+ * out from under a finger already aimed at it, into the clear button's place.
+ */
+const clearButtonWidth = 34;
+
+/**
+ * Air between the two icons that float over the field. Their centers end up
+ * 42px apart, which is what keeps a press meant for the microphone from
+ * landing on the clear button, and the other way round.
+ */
+const trailingIconGap = 8;
+
+/** How far the field's end is given up to the icons floating over it. */
+const trailingIconsWidth =
+  clearButtonWidth + trailingIconGap + dictationButtonWidth + dictationGutter;
+
+/** One string for the tooltip and the accessible name of the clear button. */
+const clearQueryLabel = "Clear the search query";
 
 function getUrlQuery() {
   return new URLSearchParams(window.location.search).get("q");
@@ -164,6 +197,45 @@ export default memo(function SearchForm({
     addLogEntry("User cleaned the search query field");
   };
 
+  const quickSettingsItems: QuickSettingsItem[] = [
+    ...(pubSubSettings.enableHistory
+      ? [
+          {
+            id: "history",
+            // The drawer it opens is modal, so the panel has to step aside.
+            closeOnAction: true,
+            control: <HistoryButton onSearchSelect={restoreSearch} />,
+          },
+        ]
+      : []),
+    {
+      id: "time-range",
+      control: (
+        <Select
+          // Compact by design: the panel is a quick stop over the results, and
+          // the period it sets is spelled out in the search settings too.
+          size="xs"
+          w={104}
+          aria-label="Time range"
+          data={searchTimeRangeOptions}
+          value={pubSubSettings.searchTimeRange}
+          allowDeselect={false}
+          // The option list stays inside the panel's own element: portaled to
+          // the document, choosing a period would read as a click outside the
+          // panel and close it before the choice lands.
+          comboboxProps={{ withinPortal: false }}
+          onChange={(timeRange) => {
+            if (!timeRange) return;
+            setPubSubSettings({
+              ...pubSubSettings,
+              searchTimeRange: timeRange,
+            });
+          }}
+        />
+      ),
+    },
+  ];
+
   // Stable identities, so `memo` on the dictation button actually holds.
   const getDictationBase = useCallback(
     () => pendingDictationRef.current ?? textAreaRef.current?.value ?? "",
@@ -248,7 +320,7 @@ export default memo(function SearchForm({
             maxRows={8}
             autoFocus
             styles={{
-              input: { paddingRight: dictationButtonWidth + dictationGutter },
+              input: { paddingRight: trailingIconsWidth },
             }}
           />
           <DictationButton
@@ -256,38 +328,37 @@ export default memo(function SearchForm({
             getValue={getDictationBase}
             setValue={setDictatedText}
             labelScope="the search query"
-          />
-        </div>
-        <Group gap="xs">
-          <HistoryButton onSearchSelect={restoreSearch} />
-          <Select
-            // Compact by design: the row sits under the query field, and the
-            // period it sets is spelled out in the search settings too.
-            size="xs"
-            w={104}
-            aria-label="Time range"
-            data={searchTimeRangeOptions}
-            value={pubSubSettings.searchTimeRange}
-            allowDeselect={false}
-            onChange={(timeRange) => {
-              if (!timeRange) return;
-              setPubSubSettings({
-                ...pubSubSettings,
-                searchTimeRange: timeRange,
-              });
-            }}
+            rightOffset={clearButtonWidth + trailingIconGap}
           />
           {state.textAreaValue.length >= 1 && (
-            <Button
-              size="xs"
-              onClick={handleClearButtonClick}
-              variant="default"
-            >
-              Clear
-            </Button>
+            <Tooltip label={clearQueryLabel} withArrow position="top">
+              <ActionIcon
+                aria-label={clearQueryLabel}
+                size="lg"
+                variant="subtle"
+                color="gray"
+                onClick={handleClearButtonClick}
+                // Same as the dictation button: pressing it must not take the
+                // caret out of the field, which is where it goes right back.
+                onMouseDown={(event) => event.preventDefault()}
+                style={{
+                  position: "absolute",
+                  right: fieldBorderWidth,
+                  top: fieldBorderWidth,
+                  bottom: fieldBorderWidth,
+                  height: `calc(100% - ${2 * fieldBorderWidth}px)`,
+                  width: clearButtonWidth,
+                }}
+              >
+                <IconX size={18} />
+              </ActionIcon>
+            </Tooltip>
           )}
+        </div>
+        <Group gap="xs">
+          <QuickSettingsMenu items={quickSettingsItems} />
           {/* Wraps to its own line on a narrow screen instead of shrinking
-              below its label, now that the time-range select shares the row. */}
+              below its label, now that the quick settings button shares it. */}
           <Button
             type="submit"
             size="xs"
