@@ -1,37 +1,11 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { usePubSub } from "create-pubsub/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  buildAnswerFileName,
-  buildAnswerMarkdown,
-  downloadAnswerMarkdown,
-} from "@/modules/answerExport";
 import AiResponseContent from "./AiResponseContent";
 
 vi.mock("create-pubsub/react", () => ({
   usePubSub: vi.fn(),
-}));
-
-const liveSources = vi.hoisted(() => ({
-  current: [["Mercury - Wikipedia", "snippet", "https://en.wikipedia.org"]] as [
-    string,
-    string,
-    string,
-  ][],
-}));
-
-vi.mock("@/modules/pubSub", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/modules/pubSub")>()),
-  getQuery: vi.fn(() => "mercury"),
-  getLlmTextSearchResults: vi.fn(() => liveSources.current),
-}));
-
-vi.mock("@/modules/answerExport", () => ({
-  buildAnswerMarkdown: vi.fn(() => "exported markdown"),
-  buildAnswerFileName: vi.fn(() => "mercury.md"),
-  downloadAnswerMarkdown: vi.fn(),
 }));
 
 // Show the text each copy button would put on the clipboard.
@@ -73,8 +47,6 @@ vi.mock("./FormattedMarkdown", () => ({
 
 const settings = {
   enableAiResponseScrolling: false,
-  reasoningStartMarker: "<think>",
-  reasoningEndMarker: "</think>",
 };
 
 function renderContent(
@@ -91,16 +63,14 @@ function renderContent(
     return [generationRate, vi.fn()];
   });
 
-  const ui = (state: string) => (
+  return render(
     <MantineProvider>
-      <AiResponseContent textGenerationState={state} response={response} />
-    </MantineProvider>
+      <AiResponseContent
+        textGenerationState={textGenerationState}
+        response={response}
+      />
+    </MantineProvider>,
   );
-  const result = render(ui(textGenerationState));
-  return {
-    ...result,
-    rerenderWith: (state: string) => result.rerender(ui(state)),
-  };
 }
 
 describe("AiResponseContent", () => {
@@ -174,77 +144,16 @@ describe("AiResponseContent", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps copying the raw response and adds the export next to it", () => {
+  it("copies the raw response", () => {
     renderContent("completed");
 
-    expect(buildAnswerMarkdown).toHaveBeenCalledWith(
-      expect.objectContaining({ answer: "Hello world" }),
-    );
     expect(
       screen.getByRole("button", { name: "Copy response" }),
     ).toHaveAttribute("data-value", "Hello world");
-    expect(
-      screen.getByRole("button", { name: "Copy as Markdown" }),
-    ).toHaveAttribute("data-value", "exported markdown");
   });
 
-  it("downloads the built markdown under a name from the query", async () => {
+  it("offers no Markdown export", () => {
     renderContent("completed");
-
-    await userEvent.click(
-      screen.getByRole("button", { name: "Download as Markdown" }),
-    );
-
-    expect(downloadAnswerMarkdown).toHaveBeenCalledWith(
-      "exported markdown",
-      "mercury.md",
-    );
-    expect(buildAnswerFileName).toHaveBeenCalledWith("mercury");
-  });
-
-  it("exports the answer without its reasoning", () => {
-    renderContent("completed", "<think>Let me check.</think>Mercury is small.");
-
-    expect(buildAnswerMarkdown).toHaveBeenLastCalledWith(
-      expect.objectContaining({ answer: "Mercury is small." }),
-    );
-  });
-
-  it("keeps the sources the answer finished with after a follow-up replaces them", () => {
-    const { rerenderWith } = renderContent("completed");
-    liveSources.current = [
-      ["Follow-up result", "snippet", "https://other.org"],
-    ];
-    rerenderWith("completed");
-
-    expect(buildAnswerMarkdown).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        sources: [
-          ["Mercury - Wikipedia", "snippet", "https://en.wikipedia.org"],
-        ],
-      }),
-    );
-    liveSources.current = [
-      ["Mercury - Wikipedia", "snippet", "https://en.wikipedia.org"],
-    ];
-  });
-
-  it("strips the prompt's image tag from a source title", () => {
-    liveSources.current = [["(image) A diagram", "", "https://example.com/d"]];
-    renderContent("completed");
-
-    expect(buildAnswerMarkdown).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        sources: [["A diagram", "", "https://example.com/d"]],
-      }),
-    );
-    liveSources.current = [
-      ["Mercury - Wikipedia", "snippet", "https://en.wikipedia.org"],
-    ];
-  });
-
-  it("offers the export only once the answer is complete", () => {
-    renderContent("generating");
 
     expect(
       screen.queryByRole("button", { name: "Copy as Markdown" }),
