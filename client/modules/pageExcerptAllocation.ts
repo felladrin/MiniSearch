@@ -29,19 +29,24 @@ export function allocatePageExcerpts(
   let remainingPages = pending.length;
 
   for (const { index, tokens } of pending) {
-    const taken = Math.min(
-      tokens.length,
-      Math.floor(remainingBudget / remainingPages),
-    );
+    const share = Math.floor(remainingBudget / remainingPages);
 
-    if (taken > 0) {
-      excerpts[index] =
-        taken === tokens.length
-          ? contents[index]
-          : `${gptTokenizer.decode(tokens.slice(0, taken)).trimEnd()}…`;
+    if (tokens.length <= share) {
+      excerpts[index] = contents[index];
+      remainingBudget -= tokens.length;
+    } else {
+      for (let taken = Math.min(tokens.length - 1, share); taken > 0; taken--) {
+        const excerpt = `${gptTokenizer.decode(tokens.slice(0, taken)).trimEnd()}…`;
+        const excerptTokenCount = gptTokenizer.encode(excerpt).length;
+
+        if (excerptTokenCount <= share) {
+          excerpts[index] = excerpt;
+          remainingBudget -= excerptTokenCount;
+          break;
+        }
+      }
     }
 
-    remainingBudget -= taken;
     remainingPages--;
   }
 

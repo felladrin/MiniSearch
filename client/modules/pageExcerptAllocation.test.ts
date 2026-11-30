@@ -1,3 +1,4 @@
+import gptTokenizer from "gpt-tokenizer";
 import { describe, expect, it } from "vitest";
 import { allocatePageExcerpts } from "./pageExcerptAllocation";
 
@@ -51,5 +52,18 @@ describe("allocatePageExcerpts", () => {
       "",
       "",
     ]);
+  });
+
+  it("keeps the encoded excerpts within the shared budget when truncating", () => {
+    const contents = Array(6).fill("a much longer page. ".repeat(2000));
+    const tokenBudget = 1433;
+    const excerpts = allocatePageExcerpts(contents, tokenBudget);
+    const usedTokens = excerpts.reduce(
+      (total, excerpt) => total + gptTokenizer.encode(excerpt).length,
+      0,
+    );
+
+    expect(excerpts.every((excerpt) => excerpt.endsWith("…"))).toBe(true);
+    expect(usedTokens).toBeLessThanOrEqual(tokenBudget);
   });
 });
