@@ -30,18 +30,26 @@ export default function MenuButton() {
         Menu
       </Button>
       {(isDrawerOpen || isDrawerLoaded) && (
-        <Suspense fallback={<SuspenseListener onUnload={handleDrawerLoad} />}>
+        <Suspense fallback={null}>
           <MenuDrawer onClose={closeDrawer} opened={isDrawerOpen} />
+          <DrawerMountListener onMount={handleDrawerLoad} />
         </Suspense>
       )}
     </>
   );
 }
 
-function SuspenseListener({ onUnload }: { onUnload: () => void }) {
+/**
+ * Mounts in the same Suspense boundary as the drawer, so it commits only once
+ * the drawer can render. Watching the fallback unmount instead missed a button
+ * mounted after the drawer's code had loaded: the home page and the results
+ * page each have their own, and the second one never suspends, so it kept
+ * showing as loading for as long as its drawer stayed open.
+ */
+function DrawerMountListener({ onMount }: { onMount: () => void }) {
   useEffect(() => {
-    return () => onUnload();
-  }, [onUnload]);
+    onMount();
+  }, [onMount]);
 
   return null;
 }
