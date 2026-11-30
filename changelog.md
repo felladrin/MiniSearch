@@ -4,6 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-11-30
 
+- The answer card no longer offers "Copy as Markdown" and "Download as Markdown". They sat next to "Copy response" and copied or saved the answer as a standalone Markdown document, with a "Sources" list and a line saying what was searched and when. That is a second way to get what the copy button already gives, and a single answer saved as a file is rarely what you want, so both are gone. Regenerate, read aloud, expand and copy are unchanged.
 - Page excerpts now stay within their shared token budget when they are shortened, leaving the rest of the model's context available for the answer.
 - Searches whose query text resembles cache-key metadata no longer reuse results cached for a different query or filter.
 
