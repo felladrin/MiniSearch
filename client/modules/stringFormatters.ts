@@ -111,8 +111,11 @@ export function groupSearchResultsByDate<T>(
 
     // A future timestamp (clock skew, imported history) is not "Today", the
     // same way formatRelativeTime shows it as a date rather than "Just now".
+    // Keyed by its date, not its month: the drawer shows groups in the order
+    // they are created, so a month key made here would pull that month's
+    // older searches above "Today".
     if (date > now) {
-      groupKey = `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+      groupKey = date.toLocaleDateString();
     } else if (date >= today) {
       groupKey = "Today";
     } else if (date >= yesterday) {

@@ -225,17 +225,31 @@ describe("stringFormatters", () => {
       ]);
     });
 
-    it("groups a future timestamp by its month instead of Today", () => {
-      const laterToday = new Date(2024, 5, 15, 18, 0, 0).getTime();
+    it("groups a future timestamp by its date, above Today", () => {
       const nextMonth = new Date(2024, 6, 2, 12, 0, 0).getTime();
+      const laterToday = new Date(2024, 5, 15, 18, 0, 0).getTime();
+      const earlierToday = new Date(2024, 5, 15, 11, 0, 0).getTime();
+      const earlierThisMonth = new Date(2024, 5, 2, 10, 0, 0).getTime();
+      // Newest first, the order the History drawer passes them in.
       const groups = groupSearchResultsByDate([
-        { item: { id: 1 }, timestamp: laterToday },
-        { item: { id: 2 }, timestamp: nextMonth },
+        { item: { id: 1 }, timestamp: nextMonth },
+        { item: { id: 2 }, timestamp: laterToday },
+        { item: { id: 3 }, timestamp: earlierToday },
+        { item: { id: 4 }, timestamp: earlierThisMonth },
       ]);
 
-      expect(groups.Today).toBeUndefined();
-      expect(groups["Jun 2024"]).toHaveLength(1);
-      expect(groups["Jul 2024"]).toHaveLength(1);
+      expect(Object.keys(groups)).toEqual([
+        new Date(nextMonth).toLocaleDateString(),
+        new Date(laterToday).toLocaleDateString(),
+        "Today",
+        "Jun 2024",
+      ]);
+      expect(groups.Today).toEqual([
+        { item: { id: 3 }, timestamp: earlierToday },
+      ]);
+      expect(groups["Jun 2024"]).toEqual([
+        { item: { id: 4 }, timestamp: earlierThisMonth },
+      ]);
     });
 
     it("uses calendar days across a daylight-saving transition", () => {
