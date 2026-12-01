@@ -46,11 +46,11 @@ const dictationGutter = 4;
 const trailingIconGap = 8;
 
 /**
- * How far the field's end is given up to the icons floating over it. The clear
- * button's width is counted whether or not the field holds text, so the
- * dictation button never moves when the clear button appears: a transcript
- * landing in an empty field would otherwise slide the microphone out from
- * under a finger already aimed at it, into the clear button's place.
+ * How far the field's end is given up to the icons floating over it. The
+ * microphone takes the field's very end, where it stays whether or not there
+ * is text, and the clear button shows to its left only while there is
+ * something to clear. Its width is counted even when it is hidden, so the
+ * text does not reflow under it the moment it appears.
  */
 const trailingIconsWidth =
   clearButtonWidth + trailingIconGap + dictationButtonWidth + dictationGutter;
@@ -314,19 +314,19 @@ export default memo(function SearchForm({
               input: { paddingRight: trailingIconsWidth },
             }}
           />
+          {state.textAreaValue.length >= 1 && (
+            <ClearFieldButton
+              label={clearQueryLabel}
+              onClear={handleClearButtonClick}
+              rightOffset={dictationButtonWidth + trailingIconGap}
+            />
+          )}
           <DictationButton
             key={dictationSessionKey}
             getValue={getDictationBase}
             setValue={setDictatedText}
             labelScope="the search query"
-            rightOffset={clearButtonWidth + trailingIconGap}
           />
-          {state.textAreaValue.length >= 1 && (
-            <ClearFieldButton
-              label={clearQueryLabel}
-              onClear={handleClearButtonClick}
-            />
-          )}
         </div>
         <Group gap="xs">
           <QuickSettingsMenu items={quickSettingsItems} />

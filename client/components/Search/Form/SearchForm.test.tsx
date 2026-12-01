@@ -351,6 +351,29 @@ describe("SearchForm component", () => {
     expect(buttonRow).not.toContainElement(dictationButton);
   });
 
+  it("keeps the microphone at the field's end and the clear button left of it", async () => {
+    renderSearchForm("hello", vi.fn());
+    await screen.findByRole("textbox");
+    const dictate = screen.getByRole("button", {
+      name: "Dictate the search query",
+    });
+    const clear = screen.getByRole("button", {
+      name: "Clear the search query",
+    });
+
+    // The clear button comes and goes with the text, so the microphone takes
+    // the end that stays put: a transcript landing in an empty field must not
+    // slide it out from under a finger already aimed at it. Both sit 1px in,
+    // past the field's border, and their centers stay 42px apart.
+    expect(dictate).toHaveStyle({ right: "1px" });
+    expect(clear).toHaveStyle({ right: "43px" });
+
+    // And the tab order follows the same left-to-right reading.
+    expect(
+      clear.compareDocumentPosition(dictate) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("names the search query in the dictation label", async () => {
     renderSearchForm("", vi.fn());
     await waitForPlaceholder();

@@ -108,8 +108,8 @@ App
 ├── AccessPage (if access keys enabled)
 └── MainPage
     ├── SearchForm
-    │   ├── DictationButton (floats inside the query field)
-    │   ├── clear button (floats inside the query field, right of the microphone)
+    │   ├── clear button (floats inside the query field, left of the microphone)
+    │   ├── DictationButton (floats inside the query field, at its right end)
     │   ├── QuickSettingsMenu (popover opened from the button row)
     │   │   ├── HistoryButton
     │   │   │   └── HistoryDrawer (lazy-loaded)
@@ -171,11 +171,12 @@ App
 
 The query field is wrapped in its own `position: relative` element so
 `DictationButton` anchors to the field rather than to the form, and stays put
-when the row of buttons below the field changes height. The clear button
-floats in the same element, at the field's right edge, and the space it takes
-is reserved whether or not the field holds text: the microphone never moves,
-so a transcript arriving in an empty field cannot slide it into the clear
-button, or the other way round.
+when the row of buttons below the field changes height. The microphone takes
+the field's right edge, where it stays whether or not the field holds text, so
+a transcript arriving in an empty field cannot slide it out from under the
+pointer. The clear button floats in the same element, to the microphone's
+left, and shows only while there is text; the space it takes is reserved even
+when it is hidden, so the text does not reflow under it.
 
 The button row keeps only `QuickSettingsMenu`, `Search` and whatever the page
 adds (`MenuButton`). Everything else that used to sit there lives in the quick
