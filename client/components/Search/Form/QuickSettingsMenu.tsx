@@ -1,4 +1,4 @@
-import { Box, Button, Popover, Stack, Tooltip } from "@mantine/core";
+import { ActionIcon, Box, Popover, Stack, Tooltip } from "@mantine/core";
 import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
 import { type ReactNode, useCallback, useState } from "react";
 import { addLogEntry } from "@/modules/logEntries";
@@ -50,18 +50,21 @@ export default function QuickSettingsMenu({
     >
       <Tooltip label="Quick settings" withArrow position="top">
         <Popover.Target>
-          <Button
-            size="xs"
+          <ActionIcon
+            // A square as tall as the size="xs" buttons it sits beside, so the
+            // row reads as one row of controls.
+            size={30}
             // Filled rather than outlined while open: the button is the only
             // sign the panel is up, and a color swap alone is invisible in the
             // dark scheme.
             variant={opened ? "light" : "default"}
             color={opened ? "blue" : undefined}
-            leftSection={<IconAdjustmentsHorizontal size={14} />}
             aria-label="Quick settings"
             data-quick-settings-open={opened}
             onClick={() => change(!opened)}
-          />
+          >
+            <IconAdjustmentsHorizontal size={16} />
+          </ActionIcon>
         </Popover.Target>
       </Tooltip>
       <Popover.Dropdown>

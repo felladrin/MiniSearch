@@ -1,14 +1,5 @@
-import {
-  ActionIcon,
-  Button,
-  Group,
-  Select,
-  Stack,
-  Textarea,
-  Tooltip,
-} from "@mantine/core";
+import { Button, Group, Select, Stack, Textarea } from "@mantine/core";
 import { searchTimeRangeOptions } from "@shared/searchTimeRange";
-import { IconX } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import {
   type ChangeEvent,
@@ -21,9 +12,11 @@ import {
   useState,
 } from "react";
 import { useLocation } from "wouter";
+import ClearFieldButton, {
+  clearButtonWidth,
+} from "@/components/ClearFieldButton";
 import DictationButton, {
   dictationButtonWidth,
-  fieldBorderWidth,
 } from "@/components/DictationButton";
 import { useHistoryRestore } from "@/hooks/useHistoryRestore";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
@@ -46,21 +39,19 @@ import QuickSettingsMenu, { type QuickSettingsItem } from "./QuickSettingsMenu";
 const dictationGutter = 4;
 
 /**
- * The clear button's own width. It is reserved whether or not the field holds
- * text, so the dictation button never moves when the clear button appears:
- * a transcript landing in an empty field would otherwise slide the microphone
- * out from under a finger already aimed at it, into the clear button's place.
- */
-const clearButtonWidth = 34;
-
-/**
  * Air between the two icons that float over the field. Their centers end up
  * 42px apart, which is what keeps a press meant for the microphone from
  * landing on the clear button, and the other way round.
  */
 const trailingIconGap = 8;
 
-/** How far the field's end is given up to the icons floating over it. */
+/**
+ * How far the field's end is given up to the icons floating over it. The clear
+ * button's width is counted whether or not the field holds text, so the
+ * dictation button never moves when the clear button appears: a transcript
+ * landing in an empty field would otherwise slide the microphone out from
+ * under a finger already aimed at it, into the clear button's place.
+ */
 const trailingIconsWidth =
   clearButtonWidth + trailingIconGap + dictationButtonWidth + dictationGutter;
 
@@ -331,28 +322,10 @@ export default memo(function SearchForm({
             rightOffset={clearButtonWidth + trailingIconGap}
           />
           {state.textAreaValue.length >= 1 && (
-            <Tooltip label={clearQueryLabel} withArrow position="top">
-              <ActionIcon
-                aria-label={clearQueryLabel}
-                size="lg"
-                variant="subtle"
-                color="gray"
-                onClick={handleClearButtonClick}
-                // Same as the dictation button: pressing it must not take the
-                // caret out of the field, which is where it goes right back.
-                onMouseDown={(event) => event.preventDefault()}
-                style={{
-                  position: "absolute",
-                  right: fieldBorderWidth,
-                  top: fieldBorderWidth,
-                  bottom: fieldBorderWidth,
-                  height: `calc(100% - ${2 * fieldBorderWidth}px)`,
-                  width: clearButtonWidth,
-                }}
-              >
-                <IconX size={18} />
-              </ActionIcon>
-            </Tooltip>
+            <ClearFieldButton
+              label={clearQueryLabel}
+              onClear={handleClearButtonClick}
+            />
           )}
         </div>
         <Group gap="xs">
