@@ -56,7 +56,7 @@ The Docker container runs three services concurrently:
 ### Startup Sequence
 
 1. SearXNG webapp launches in background from `/usr/local/searxng/searxng-src`
-2. Node.js server starts (dev: `npm run dev` with HMR; production: `npm start -- --host`)
+2. Node.js server starts (dev: `npm run dev` with HMR; production: `node_modules/.bin/vite preview --host`, since the production image ships without npm)
 
 Development mode overrides the container command to run `npm install && npm run dev` before starting.
 

@@ -11,6 +11,7 @@ services:
     build:
       dockerfile: Dockerfile
       context: .
+      target: development
     volumes:
       - .:/home/node/app/
     command:

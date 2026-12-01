@@ -82,8 +82,8 @@ Need to:
 ### Entry Points
 
 - `client/index.tsx` - React app initialization
-- `vite.config.ts` - Vite dev server with hooks. There is no standalone server entry point: every `server/*ServerHook.ts` is a connect middleware this file mounts through `configureServer` (dev) and/or `configurePreviewServer` (preview and production). To exercise an endpoint locally, run `npm run dev`, or `npm run build && npm run preview`; the Docker image serves `npm start`, which is `vite preview`.
-- `Dockerfile` - Single-stage container build
+- `vite.config.ts` - Vite dev server with hooks. There is no standalone server entry point: every `server/*ServerHook.ts` is a connect middleware this file mounts through `configureServer` (dev) and/or `configurePreviewServer` (preview and production). To exercise an endpoint locally, run `npm run dev`, or `npm run build && npm run preview`; the Docker image serves `vite preview` directly, without npm.
+- `Dockerfile` - Two-stage container build: `development` (used by `docker-compose.yml`, keeps npm) and `production` (published, npm removed)
 
 ### Business Logic Modules
 
