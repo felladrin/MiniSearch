@@ -1,4 +1,4 @@
-FROM node:lts-slim
+FROM node:lts-slim AS development
 
 # Renovate keeps this pin current via the customManager in renovate.json,
 # whose regex matches this exact line: keep the quoted 40-character form.
@@ -135,3 +135,20 @@ HEALTHCHECK --start-period=60s --interval=30s --timeout=10s --retries=3 CMD curl
 ENTRYPOINT [ "/bin/sh", "-c" ]
 
 CMD ["(cd /usr/local/searxng/searxng-src && /usr/local/searxng/searxng-venv/bin/python -m searx.webapp > /dev/null 2>&1) & npm start -- --host"]
+
+# The published image is this last stage. The running server never calls npm,
+# and npm's bundled tree carries flagged packages whose fixes npm's own
+# version ranges reject (glob 13 needs 14.0.6 for CVE-2026-137196), so npm is
+# removed here and the server starts through vite directly. The development
+# stage above keeps npm for `docker compose` (`npm run dev`, `npm run lint`).
+FROM development AS production
+
+ARG USERNAME=node
+
+USER root
+
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
+USER ${USERNAME}
+
+CMD ["(cd /usr/local/searxng/searxng-src && /usr/local/searxng/searxng-venv/bin/python -m searx.webapp > /dev/null 2>&1) & node_modules/.bin/vite preview --host"]

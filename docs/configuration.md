@@ -279,7 +279,7 @@ The Dockerfile sets up a single runtime stage:
 - Node.js LTS
 - Python 3 + SearXNG
 
-The app runs under the `node` user, with the app directory at `/home/node/app`. The production image starts the app with `npm start -- --host` (i.e. `vite preview`), not `npm run dev`.
+The app runs under the `node` user, with the app directory at `/home/node/app`. The production image starts the app with `node_modules/.bin/vite preview --host`, not `npm run dev`. It ships without npm: the Dockerfile's last stage, `production`, removes it, while the `development` stage that `docker-compose.yml` builds keeps it.
 
 **Multi-service container** runs SearXNG and Node.js concurrently via shell process composition.
 
