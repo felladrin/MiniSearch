@@ -94,8 +94,10 @@ function ChatInputArea({ onKeyDown, handleSend }: ChatInputAreaProps) {
   // `scrollbarGutter`) and the icons start left of that strip instead of
   // floating on top of the bar once the text is long enough to scroll.
   const scrollbarGutter = getScrollbarGutterWidth();
-  // The clear button's slot is reserved whether or not it shows, so the
-  // dictation button never slides sideways under a pointer reaching for it.
+  // The dictation button sits next to the send button, where it stays whether
+  // or not there is text, and the clear button shows to its left only while
+  // there is something to clear. Its slot is reserved even when it is hidden,
+  // so the text does not reflow under it the moment it appears.
   const iconsWidth = clearButtonWidth + iconGap + dictationButtonWidth;
 
   return (
@@ -123,23 +125,23 @@ function ChatInputArea({ onKeyDown, handleSend }: ChatInputAreaProps) {
         }}
         disabled={isGenerating}
       />
-      <DictationButton
-        getValue={getChatInput}
-        setValue={setInput}
-        labelScope="a follow-up question"
-        rightOffset={
-          sendButtonWidth + scrollbarGutter + clearButtonWidth + iconGap
-        }
-        disabled={isGenerating}
-      />
       {input.length > 0 && (
         <ClearFieldButton
           label="Clear the follow-up question"
           onClear={() => setInput("")}
-          rightOffset={sendButtonWidth + scrollbarGutter}
+          rightOffset={
+            sendButtonWidth + scrollbarGutter + dictationButtonWidth + iconGap
+          }
           disabled={isGenerating}
         />
       )}
+      <DictationButton
+        getValue={getChatInput}
+        setValue={setInput}
+        labelScope="a follow-up question"
+        rightOffset={sendButtonWidth + scrollbarGutter}
+        disabled={isGenerating}
+      />
       <Button
         aria-label="Send message"
         size="sm"

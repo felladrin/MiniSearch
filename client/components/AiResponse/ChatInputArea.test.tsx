@@ -63,20 +63,21 @@ it("places the dictation button left of the send button", () => {
   });
   const send = screen.getByRole("button", { name: "Send message" });
 
-  // Send keeps the field's right edge. The clear button sits inside it, past
-  // the strip the browser keeps for the scrollbar, and dictation inside that
-  // again, so neither icon ends up on top of the scrollbar once the text
-  // scrolls. The browser's own gutter is 0 under jsdom.
+  // Send keeps the field's right edge. Dictation sits inside it, past the
+  // strip the browser keeps for the scrollbar, and the clear button inside
+  // that again, so the microphone keeps its place whether or not the clear
+  // button shows, and neither icon ends up on top of the scrollbar once the
+  // text scrolls. The browser's own gutter is 0 under jsdom.
   expect(send).toHaveStyle({ right: "0px" });
-  expect(clear).toHaveStyle({ right: "55px" });
-  expect(dictate).toHaveStyle({ right: "93px" });
+  expect(dictate).toHaveStyle({ right: "55px" });
+  expect(clear).toHaveStyle({ right: "93px" });
 
   // And the tab order follows the same left-to-right reading.
   expect(
-    dictate.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING,
+    clear.compareDocumentPosition(dictate) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(
-    clear.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING,
+    dictate.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
 });
 
@@ -85,7 +86,7 @@ it("keeps the typed text clear of both icons", () => {
 
   // 34 + 4 + 34 for the two buttons and the gap between them, plus 4 of
   // gutter. The clear button's slot is reserved even while it is hidden, so
-  // the dictation button does not move when text appears.
+  // the text does not reflow under it when it appears.
   expect(screen.getByRole("textbox", { name: "Chat input" })).toHaveStyle({
     paddingRight: "76px",
   });

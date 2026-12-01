@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-01
+
+- The microphone and the "X" that clears the text swapped places in the search field and in the follow-up box. The microphone now sits at the field's right end (next to the send button, in the follow-up box) and the X shows to its left. The X appears only while there is text, so it no longer leaves an empty gap at the end of an empty field, and the microphone stays in the same spot whether the X is showing or not.
+
 ## 2026-11-30
 
 - The History drawer's "This Week" group now covers the last seven days including today and yesterday, instead of reaching back an eighth day. A search saved with a timestamp later than now, from a clock that was ahead or from imported history, now goes under its own date, above "Today", instead of inside it.
