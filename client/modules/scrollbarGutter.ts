@@ -6,9 +6,9 @@
  * the box's own `padding-right` does not move it: an icon floating over that
  * padding lands on top of the bar. A field that floats icons there asks for
  * the strip to be reserved (`scrollbar-gutter: stable`) and offsets them by
- * this much, which puts them left of the bar on every platform: 15px on macOS
- * Chrome, 17px on Windows, and 0 on a browser that reserves nothing, where
- * the layout stays as it was.
+ * this much, which puts them left of the bar whatever the platform draws. It
+ * measured 15px in Chrome on macOS, and 0 where the browser reserves nothing,
+ * which leaves the layout as it was.
  *
  * Measured rather than assumed, because the width is the platform's and not
  * the page's. Cached: it cannot change within a page's lifetime.
