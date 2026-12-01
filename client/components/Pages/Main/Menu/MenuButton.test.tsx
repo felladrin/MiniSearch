@@ -1,5 +1,5 @@
 import { MantineProvider } from "@mantine/core";
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { use } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -107,5 +107,20 @@ describe("MenuButton", () => {
         .mocked(addLogEntry)
         .mock.calls.filter(([message]) => message === "Menu drawer loaded"),
     ).toHaveLength(1);
+  });
+
+  // The home page and the results page each mount their own button, so the
+  // second one opens a drawer whose code is already loaded and never suspends.
+  it("stops loading in a new button once the drawer code is already loaded", async () => {
+    await openLoadedDrawer();
+    cleanup();
+    drawerReady = null;
+    const user = userEvent.setup();
+    renderMenuButton();
+
+    await user.click(menuButton());
+
+    expect(await screen.findByText("menu-drawer-open")).toBeVisible();
+    expect(menuButton()).not.toHaveAttribute("data-loading");
   });
 });
