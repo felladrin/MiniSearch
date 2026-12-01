@@ -78,6 +78,21 @@ export function searchWithFuzzy<T>(
   }));
 }
 
+const MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
 export function groupSearchResultsByDate<T>(
   items: Array<{ item: T; timestamp: number }>,
 ): Record<string, Array<{ item: T; timestamp: number }>> {
@@ -86,35 +101,29 @@ export function groupSearchResultsByDate<T>(
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
+  // Today and Yesterday count toward the week, so it starts six days back.
   const weekAgo = new Date(today);
-  weekAgo.setDate(weekAgo.getDate() - 7);
+  weekAgo.setDate(weekAgo.getDate() - 6);
 
   for (const result of items) {
     const date = new Date(result.timestamp);
     let groupKey: string;
 
-    if (date >= today) {
+    // A future timestamp (clock skew, imported history) is not "Today", the
+    // same way formatRelativeTime shows it as a date rather than "Just now".
+    // Keyed by its date, not its month: the drawer shows groups in the order
+    // they are created, so a month key made here would pull that month's
+    // older searches above "Today".
+    if (date > now) {
+      groupKey = date.toLocaleDateString();
+    } else if (date >= today) {
       groupKey = "Today";
     } else if (date >= yesterday) {
       groupKey = "Yesterday";
     } else if (date >= weekAgo) {
       groupKey = "This Week";
     } else {
-      const monthNames = [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-      groupKey = `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+      groupKey = `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
     }
 
     if (!groups[groupKey]) {
