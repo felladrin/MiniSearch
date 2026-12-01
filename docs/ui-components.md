@@ -109,8 +109,11 @@ App
 └── MainPage
     ├── SearchForm
     │   ├── DictationButton (floats inside the query field)
-    │   ├── HistoryButton
-    │   │   └── HistoryDrawer (lazy-loaded)
+    │   ├── clear button (floats inside the query field, right of the microphone)
+    │   ├── QuickSettingsMenu (popover opened from the button row)
+    │   │   ├── HistoryButton
+    │   │   │   └── HistoryDrawer (lazy-loaded)
+    │   │   └── time range Select
     │   └── MenuButton
     │       └── MenuDrawer
     │           ├── AISettingsForm
@@ -168,7 +171,15 @@ App
 
 The query field is wrapped in its own `position: relative` element so
 `DictationButton` anchors to the field rather than to the form, and stays put
-when the row of buttons below the field changes height.
+when the row of buttons below the field changes height. The clear button
+floats in the same element, at the field's right edge, and the space it takes
+is reserved whether or not the field holds text: the microphone never moves,
+so a transcript arriving in an empty field cannot slide it into the clear
+button, or the other way round.
+
+The button row keeps only `QuickSettingsMenu`, `Search` and whatever the page
+adds (`MenuButton`). Everything else that used to sit there lives in the quick
+settings panel.
 
 **Logic:**
 
@@ -196,14 +207,35 @@ function SearchForm({ query, updateQuery, additionalButtons }: SearchFormProps) 
         value={state.textAreaValue}
         onChange={(e) => setState((prev) => ({ ...prev, textAreaValue: e.target.value }))}
       />
-      <Button type="submit" size="xs" variant="default" flex={1}>
-        Search
-      </Button>
-      {additionalButtons}
+      <Group gap="xs">
+        <QuickSettingsMenu items={quickSettingsItems} />
+        <Button type="submit" size="xs" variant="default" flex={1}>
+          Search
+        </Button>
+        {additionalButtons}
+      </Group>
     </form>
   );
 }
 ```
+
+### QuickSettingsMenu (`client/components/Search/Form/QuickSettingsMenu.tsx`)
+
+**Responsibility:** Holds the search options that are not used on every search, behind one button
+
+A `Popover` whose anchor is an icon button labelled "Quick settings". Pressing
+it shows the panel; pressing it again, clicking outside, or pressing Escape
+hides it. `Popover` rather than `Collapse` because the panel must not shove the
+answer down while it is being read, and rather than `Menu` because its rows
+hold controls (a `Select`, a button that opens a drawer), not menu items.
+
+**Props:**
+
+- `items: QuickSettingsItem[]` — each one `{ id, control, closeOnAction? }`, one option per entry. A new option is one more entry in the list the caller passes; `closeOnAction` closes the panel when that option is used, which is what a control opening a modal of its own needs
+
+The search bar passes History and the time range today. `HistoryButton` only
+appears while `enableHistory` is on, so the row is left out entirely rather
+than shown empty.
 
 ### DictationButton (`client/components/DictationButton.tsx`)
 

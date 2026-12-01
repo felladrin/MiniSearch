@@ -26,6 +26,7 @@ vi.mock("@/modules/textGeneration", () => ({ searchAndRespond: vi.fn() }));
 
 vi.mock("@/components/DictationButton", () => ({
   dictationButtonWidth: 34,
+  fieldBorderWidth: 1,
   default: () => null,
 }));
 
@@ -67,7 +68,9 @@ describe("SearchForm and the stored suggestions", () => {
     const user = userEvent.setup();
     renderSearchForm("hello");
 
-    await user.click(await screen.findByRole("button", { name: "Clear" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Clear the search query" }),
+    );
     await settle();
 
     expect(getQuerySuggestions()).toHaveLength(24);
@@ -81,7 +84,9 @@ describe("SearchForm and the stored suggestions", () => {
     const user = userEvent.setup();
     renderSearchForm("hello");
 
-    await user.click(await screen.findByRole("button", { name: "Clear" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Clear the search query" }),
+    );
     await settle();
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
