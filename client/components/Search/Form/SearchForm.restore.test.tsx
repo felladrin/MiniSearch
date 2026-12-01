@@ -61,13 +61,15 @@ vi.mock("@/modules/history", async (importOriginal) => ({
 
 vi.mock("@/components/DictationButton", () => ({
   dictationButtonWidth: 34,
+  fieldBorderWidth: 1,
   default: () => null,
 }));
 
 function renderSearchForm(query = "") {
   const updateQuery = vi.fn();
   render(
-    <MantineProvider>
+    // env="test" renders the quick settings panel without its transition.
+    <MantineProvider env="test">
       <SearchForm query={query} updateQuery={updateQuery} />
     </MantineProvider>,
   );
@@ -80,9 +82,9 @@ function renderSearchForm(query = "") {
  */
 async function restore(entry: SearchEntry) {
   entryToRestore = entry;
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: "Restore" }));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Quick settings" }));
+  await user.click(screen.getByRole("button", { name: "Restore" }));
   await waitFor(() => expect(isRestoringFromHistoryPubSub[2]()).toBe(false));
   await act(() => sleep(0));
 }
@@ -152,7 +154,7 @@ describe("SearchForm with the real history restore", () => {
 
     await userEvent
       .setup()
-      .click(screen.getByRole("button", { name: /search/i }));
+      .click(screen.getByRole("button", { name: "Search" }));
     await waitFor(() => expect(searchAndRespond).toHaveBeenCalledTimes(1));
 
     expect(addToHistory).toHaveBeenCalledTimes(1);
