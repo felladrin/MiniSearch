@@ -52,23 +52,83 @@ beforeEach(() => {
 });
 
 it("places the dictation button left of the send button", () => {
+  chatInputPubSub[0]("some typed text");
   renderChatInputArea();
 
   const dictate = screen.getByRole("button", {
     name: "Dictate a follow-up question",
   });
+  const clear = screen.getByRole("button", {
+    name: "Clear the follow-up question",
+  });
   const send = screen.getByRole("button", { name: "Send message" });
 
-  // Both float over the right end of the field, so only the offsets say
-  // which is where. Send keeps the edge; dictation sits inside the field,
-  // clear of the 1px border it shares with send.
+  // Send keeps the field's right edge. The clear button sits inside it, past
+  // the strip the browser keeps for the scrollbar, and dictation inside that
+  // again, so neither icon ends up on top of the scrollbar once the text
+  // scrolls. The browser's own gutter is 0 under jsdom.
   expect(send).toHaveStyle({ right: "0px" });
-  expect(dictate).toHaveStyle({ right: "55px" });
+  expect(clear).toHaveStyle({ right: "55px" });
+  expect(dictate).toHaveStyle({ right: "93px" });
 
   // And the tab order follows the same left-to-right reading.
   expect(
-    dictate.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING,
+    dictate.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+  expect(
+    clear.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+it("keeps the typed text clear of both icons", () => {
+  renderChatInputArea();
+
+  // 34 + 4 + 34 for the two buttons and the gap between them, plus 4 of
+  // gutter. The clear button's slot is reserved even while it is hidden, so
+  // the dictation button does not move when text appears.
+  expect(screen.getByRole("textbox", { name: "Chat input" })).toHaveStyle({
+    paddingRight: "76px",
+  });
+  // And the scrollbar gets a strip of its own at the field's right edge,
+  // always reserved, so the icons do not jump when the ninth line arrives.
+  expect(
+    screen
+      .getByRole("textbox", { name: "Chat input" })
+      .style.getPropertyValue("scrollbar-gutter"),
+  ).toBe("stable");
+});
+
+it("shows the clear button only while there is something to clear", async () => {
+  const user = userEvent.setup();
+  renderChatInputArea();
+
+  expect(
+    screen.queryByRole("button", { name: "Clear the follow-up question" }),
+  ).not.toBeInTheDocument();
+
+  await user.type(screen.getByRole("textbox", { name: "Chat input" }), "hi");
+
+  expect(
+    screen.getByRole("button", { name: "Clear the follow-up question" }),
+  ).toBeInTheDocument();
+});
+
+it("empties the field when the clear button is pressed", async () => {
+  chatInputPubSub[0]("a question to throw away");
+  const user = userEvent.setup();
+  renderChatInputArea();
+
+  await user.click(
+    screen.getByRole("button", { name: "Clear the follow-up question" }),
+  );
+
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: "Chat input" })).toHaveValue(""),
+  );
+  // Nothing left to clear, so the button is gone with the text.
+  expect(
+    screen.queryByRole("button", { name: "Clear the follow-up question" }),
+  ).not.toBeInTheDocument();
 });
 
 it("writes the transcript into the chat input", async () => {
