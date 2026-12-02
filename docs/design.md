@@ -15,7 +15,7 @@
 - Minimal visual clutter with Mantine v9 components
 - Clear hierarchy and information architecture
 - Keyboard-first navigation with comprehensive shortcuts
-- Semantic HTML and ARIA labels for WCAG 2.1 AA compliance
+- Semantic HTML and ARIA labels
 - Responsive design for desktop and mobile
 - Dark mode by default (via Mantine's `MantineProvider`)
 
