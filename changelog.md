@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-02
+
+- Clearing the reasoning start or end marker in the AI settings no longer hides the answer. With the start marker empty, every response counted as an unfinished reasoning block, so the answer card showed it all as reasoning and no answer. A cleared marker now means the response has no reasoning block, and the text is shown, spoken and reused in follow-up prompts as the answer.
+
 ## 2026-12-01
 
 - Security: the published Docker image no longer includes npm. The server never used it, and npm's own copy of `glob` 13.0.6 carried a code scanning finding (CVE-2026-137196, medium) whose fix exists only in glob 14, which npm, up to 12.2.3, does not accept. The image now starts the server with `vite preview` directly. `docker compose` for development builds a separate stage that keeps npm, so `npm run dev` and `npm run lint` inside the dev container work as before. If you ran `npm` inside the production container, that no longer works.
