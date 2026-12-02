@@ -66,6 +66,53 @@ describe("generateFollowUpQuestion", () => {
     expect(question).toBe("ما رأيك في البدائل؟");
   });
 
+  it.each([
+    [
+      "a leading number",
+      "3D printing: is it worth it?",
+      "3D printing: is it worth it?",
+    ],
+    [
+      "a leading year",
+      "2026 trends, any changes?",
+      "2026 trends, any changes?",
+    ],
+    [
+      "an inverted question mark",
+      "¿Qué más puedo probar?",
+      "¿Qué más puedo probar?",
+    ],
+    [
+      "straight quotes",
+      '"What about the alternatives?"',
+      "What about the alternatives?",
+    ],
+    [
+      "curly quotes",
+      "“What about the alternatives?”",
+      "What about the alternatives?",
+    ],
+    [
+      "bold markers",
+      "**What about the alternatives?**",
+      "What about the alternatives?",
+    ],
+    [
+      "a numbered, quoted line",
+      '2) "What about the alternatives?"',
+      "What about the alternatives?",
+    ],
+  ])("keeps the question when it has %s", async (_name, reply, expected) => {
+    mockedGenerateReplyToMessages.mockResolvedValue(reply);
+
+    const question = await generateFollowUpQuestion({
+      topic: "cats",
+      currentContent: "Cats are independent.",
+    });
+
+    expect(question).toBe(expected);
+  });
+
   it("returns an empty string when no line ends with a question mark", async () => {
     mockedGenerateReplyToMessages.mockResolvedValue("No questions here.");
 
