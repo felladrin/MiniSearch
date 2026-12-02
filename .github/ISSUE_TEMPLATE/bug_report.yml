@@ -84,7 +84,7 @@ body:
     attributes:
       label: MiniSearch version
       description: What version of MiniSearch are you using?
-      placeholder: latest, v1.0.0, etc.
+      placeholder: latest, 2026.12.2, etc.
     validations:
       required: true
 
