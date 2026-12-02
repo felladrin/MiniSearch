@@ -10,13 +10,18 @@ interface FollowUpQuestionParams {
 }
 
 /**
- * Takes the list marker and the quotes or emphasis a model wraps a question in
- * off the line. Digits and "¿" belong to the question ("3D printing", "¿Qué
- * más?"), so only a marker followed by a space is a marker.
+ * Takes the list marker, heading, emoji, and the quotes or emphasis a model
+ * wraps a question in off the line. Digits and "¿" belong to the question
+ * ("3D printing", "3.5 mm", "¿Qué más?"), so a number counts as a marker only
+ * when list punctuation ("1.", "2)", "1、", "１．") follows it and no digit
+ * comes after that, and a dash only when no digit follows it ("-5 degrees").
  */
 function cleanQuestionLine(line: string): string {
   return line
-    .replace(/^(?:["'“”‘’「」『』«»*_`\s]|(?:[-*•+>・●◦▪]|\d+[.)])\s)+/u, "")
+    .replace(
+      /^(?:["'“”‘’「」『』«»*_`\s•・●◦▪\p{Extended_Pictographic}]|\uFE0F|\u200D|#+\s|[-+>](?!\p{Nd})|\p{Nd}+[.)．、）](?!\p{Nd}))+/u,
+      "",
+    )
     .replace(/["'“”‘’「」『』«»*_`\s]+$/u, "");
 }
 

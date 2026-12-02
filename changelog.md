@@ -4,7 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-12-02
 
-- The suggested follow-up question no longer loses its first characters or disappears. A question that began with a digit ("3D printing: is it worth it?") lost the digits, a Spanish one lost its opening "¿", and a question the model wrapped in quotes or bold was thrown away, so the box stayed empty. Only list markers and wrapping quotes or emphasis are removed now.
+- The suggested follow-up question no longer loses its first characters or disappears. A question that began with a digit ("3D printing: is it worth it?") lost the digits, a Spanish one lost its opening "¿", and a question the model wrapped in quotes or bold was thrown away, so the box stayed empty. Only list markers (including "1、" and fullwidth numbering), markdown headings, leading emoji, and wrapping quotes or emphasis are removed now.
 
 ## 2026-12-01
 

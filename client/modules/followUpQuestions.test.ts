@@ -102,7 +102,37 @@ describe("generateFollowUpQuestion", () => {
       '2) "What about the alternatives?"',
       "What about the alternatives?",
     ],
-  ])("keeps the question when it has %s", async (_name, reply, expected) => {
+    [
+      "a decimal number",
+      "3.5 mm jacks, are they still common?",
+      "3.5 mm jacks, are they still common?",
+    ],
+    [
+      "a markdown heading",
+      "### What about the alternatives?",
+      "What about the alternatives?",
+    ],
+    [
+      "Chinese enumeration",
+      "1、你觉得这个方案怎么样？",
+      "你觉得这个方案怎么样？",
+    ],
+    [
+      "fullwidth numbering",
+      "１．你觉得这个方案怎么样？",
+      "你觉得这个方案怎么样？",
+    ],
+    [
+      "a leading emoji",
+      "🤔 What about the alternatives?",
+      "What about the alternatives?",
+    ],
+    [
+      "a dash without a space",
+      "-What about the alternatives?",
+      "What about the alternatives?",
+    ],
+  ])("returns the clean question for %s", async (_name, reply, expected) => {
     mockedGenerateReplyToMessages.mockResolvedValue(reply);
 
     const question = await generateFollowUpQuestion({
