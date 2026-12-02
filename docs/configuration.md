@@ -229,7 +229,7 @@ Search results:
 - `{{dateTime}}`: Alias for `{{currentDate}}` - both are replaced with the same current date value
 - `{{searchResults}}`: Formatted search results from the web search, including the page excerpts when `enablePageContentFetch` is on
 
-**Reasoning Markers:** Models that output internal thought processes use `<think>` and `</think>` markers. The UI extracts and separately displays reasoning content from the final response. Browser (Wllama) thinking models are wrapped in these markers automatically, so their chain of thought shows up the same way.
+**Reasoning Markers:** Models that output internal thought processes use `<think>` and `</think>` markers. The UI extracts and separately displays reasoning content from the final response. Browser (Wllama) thinking models are wrapped in these markers automatically, so their chain of thought shows up the same way. Clearing the start marker suits models whose chat template opens the reasoning block in the prompt: the text before the end marker is the reasoning, and a response without the end marker is all answer (while such a model is still thinking, its reasoning shows as answer text until the end marker arrives). Clearing the end marker turns reasoning parsing off.
 
 ### Privacy Settings
 
