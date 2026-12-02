@@ -202,4 +202,28 @@ describe("generateRelatedSearchQuery", () => {
       await generateRelatedSearchQuery([{ role: "user", content: "hello" }]),
     ).toBe("");
   });
+
+  it("reads the query from after the reasoning block", async () => {
+    mockGenerateReplyToMessages.mockResolvedValueOnce(
+      "<think>The user wants the price.\nSearch for the phone price</think>\n\niPhone 17 price",
+    );
+
+    expect(
+      await generateRelatedSearchQuery([
+        { role: "user", content: "how much is it" },
+      ]),
+    ).toBe("iPhone 17 price");
+  });
+
+  it("searches for the question when the model only reasoned", async () => {
+    mockGenerateReplyToMessages.mockResolvedValueOnce(
+      "<think>The user wants the price.\nSearch for the phone price",
+    );
+
+    expect(
+      await generateRelatedSearchQuery([
+        { role: "user", content: "how much is it" },
+      ]),
+    ).toBe("");
+  });
 });

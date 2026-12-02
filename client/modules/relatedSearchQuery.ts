@@ -1,5 +1,6 @@
 import { addLogEntry } from "./logEntries";
 import { generateReplyToMessages } from "./textGeneration";
+import { answerOnly } from "./textGenerationUtilities";
 import type { ChatMessage } from "./types";
 
 const SCRIPTS = {
@@ -100,7 +101,7 @@ function questionLanguage(question: string): string | undefined {
 
 function extractQuery(reply: string): string {
   return (
-    (reply.trim().split("\n").pop()?.trim() ?? "")
+    (answerOnly(reply).trim().split("\n").pop()?.trim() ?? "")
       // Models also wrap the query in the quote marks of other languages.
       .replace(/^["'“”‘’「」『』«»]/, "")
       .replace(/["'“”‘’「」『』«»]$/, "")
