@@ -30,9 +30,11 @@ export interface VoiceOption {
 
 /**
  * Strips the reasoning block, links and markdown punctuation so both engines
- * are fed the same plain text. The reasoning rule is the UI's shared one: only
- * a block at the start of the response counts, and an unterminated one has no
- * answer to speak.
+ * are fed the same plain text. Every `#` and `~` goes, even outside markdown,
+ * because Piper reads them aloud ("C#" as "C hash", "~5" as "tilde five"). An
+ * underscore inside a word ("snake_case") stays, since both engines read it as
+ * a word break. The reasoning rule is the UI's shared one: only a block at the
+ * start of the response counts, and an unterminated one has no answer to speak.
  */
 export function prepareTextForSpeech(
   text: string,
@@ -45,7 +47,10 @@ export function prepareTextForSpeech(
     reasoningEndMarker,
   );
   const withoutLinks = answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "($1)");
-  return withoutLinks.replace(/[#*`_~[\]]/g, "").trim();
+  return withoutLinks
+    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
+    .replace(/[#*`~[\]]/g, "")
+    .trim();
 }
 
 /**

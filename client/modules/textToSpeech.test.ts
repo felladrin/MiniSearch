@@ -280,6 +280,28 @@ describe("prepareTextForSpeech", () => {
     );
   });
 
+  it("keeps an underscore inside a word", () => {
+    const text = "Use snake_case and MAX_TOKENS_2 here.";
+    expect(tts.prepareTextForSpeech(text, "<think>", "</think>")).toBe(text);
+  });
+
+  it("drops every # and ~, which Piper would read aloud", () => {
+    expect(
+      tts.prepareTextForSpeech(
+        "I write C#, the #1 pick is ~5 km away.",
+        "<think>",
+        "</think>",
+      ),
+    ).toBe("I write C, the 1 pick is 5 km away.");
+  });
+
+  it("still drops heading, strikethrough and underscore emphasis markers", () => {
+    const text = "## Heading\nSome ~~old~~ _new_ and __strong__ words";
+    expect(tts.prepareTextForSpeech(text, "<think>", "</think>")).toBe(
+      "Heading\nSome old new and strong words",
+    );
+  });
+
   it("returns an empty string when the reasoning block never closed", () => {
     const text = "<think>The user wants the capital. Maybe Paris?";
     expect(tts.prepareTextForSpeech(text, "<think>", "</think>")).toBe("");
