@@ -143,7 +143,7 @@ Yes. Open the menu, set "AI Processing Location" to `Remote server (OpenAI-compa
 <details>
 <summary>Can others use my instance with my API key without seeing it?</summary>
 
-Yes. Configure the `INTERNAL_OPENAI_COMPATIBLE_API_*` variables from the [Configuration](#configuration) table and restart the container. A new option with the name you chose appears in the "AI Processing Location" menu, and the key stays on the server.
+Yes. Configure the `INTERNAL_OPENAI_COMPATIBLE_API_*` variables from the Internal API configuration table in [docs/configuration.md](docs/configuration.md) and restart the container. A new option with the name you chose appears in the "AI Processing Location" menu, and the key stays on the server.
 
 </details>
 
