@@ -143,6 +143,61 @@ jobs:
           fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Stamp the release version into the package manifest
+        env:
+          VERSION: ${{ steps.validate-version.outputs.version }}
+        run: |
+          # The image reports its own version: server/outboundUserAgent.ts
+          # builds the User-Agent that every page read and thumbnail fetch
+          # carries from package.json, and the running instance reports the
+          # build on /status. The committed manifest cannot hold a release
+          # version, because a release is cut from a commit that predates the
+          # version, so the validated version is written into the working tree
+          # here and never committed. This job holds `contents: read`, and the
+          # build context is the only reader.
+          #
+          # A same-day sequence release is not valid semver:
+          # semver.valid("2026.12.3.1") is null. The sequence becomes semver
+          # build metadata, 2026.12.3+1, which parses and compares equal to the
+          # bare date. The prerelease form (2026.12.3-1) was ruled out: it sorts
+          # before 2026.12.3, which would rank a later same-day release below
+          # the first one.
+          if [[ $VERSION =~ ^([0-9]{4}\.[1-9][0-9]?\.[1-9][0-9]?)\.([1-9][0-9]*)$ ]]; then
+            package_version="${BASH_REMATCH[1]}+${BASH_REMATCH[2]}"
+          else
+            package_version=$VERSION
+          fi
+          export PACKAGE_VERSION="$package_version"
+          # Written with node rather than `npm version`, because npm normalizes
+          # the version it writes and drops the build metadata: `npm version
+          # 2026.12.3+1` leaves 2026.12.3 in the manifest, which loses the
+          # sequence. package-lock.json carries the root version twice, and the
+          # Dockerfile's `npm ci` fails when the two files disagree, so both
+          # fields move with the manifest.
+          node -e '
+            const fs = require("node:fs");
+            const version = process.env.PACKAGE_VERSION;
+            const manifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            manifest.version = version;
+            fs.writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\n");
+            const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+            lock.version = version;
+            lock.packages[""].version = version;
+            fs.writeFileSync("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
+          '
+          # Fail the run here rather than publish an image that reports a
+          # version other than the release it is tagging.
+          node -e '
+            const manifest = require("./package.json");
+            const lock = require("./package-lock.json");
+            const expected = process.env.PACKAGE_VERSION;
+            const found = [manifest.version, lock.version, lock.packages[""].version];
+            if (new Set(found).size !== 1 || found[0] !== expected) {
+              console.error(`Stamped ${found.join(", ")}, expected ${expected}.`);
+              process.exit(1);
+            }
+            console.log(`Stamped package.json and package-lock.json at ${manifest.version}.`);
+          '
       - name: Record the commit being released
         id: record-commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
