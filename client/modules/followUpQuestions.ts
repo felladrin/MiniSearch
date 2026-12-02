@@ -9,6 +9,22 @@ interface FollowUpQuestionParams {
   previousQuestions?: string[];
 }
 
+/**
+ * Takes the list marker, heading, emoji, and the quotes or emphasis a model
+ * wraps a question in off the line. Digits and "¿" belong to the question
+ * ("3D printing", "3.5 mm", "¿Qué más?"), so a number counts as a marker only
+ * when list punctuation ("1.", "2)", "1、", "１．") follows it and no digit
+ * comes after that, and a dash only when no digit follows it ("-5 degrees").
+ */
+function cleanQuestionLine(line: string): string {
+  return line
+    .replace(
+      /^(?:["'“”‘’「」『』«»*_`\s•・●◦▪\p{Extended_Pictographic}]|\uFE0F|\u200D|#+\s|[-+>](?!\p{Nd})|\p{Nd}+[.)．、）](?!\p{Nd}))+/u,
+      "",
+    )
+    .replace(/["'“”‘’「」『』«»*_`\s]+$/u, "");
+}
+
 export async function generateFollowUpQuestion({
   topic,
   currentContent,
@@ -64,30 +80,27 @@ Respond with just the question, no additional text or explanations.`,
     // reading or writing of the chat's conversation summary.
     const response = await generateReplyToMessages(promptMessages);
 
-    const lines = response
+    const questionLine = response
       .trim()
       .split("\n")
-      .map((line) => line.trim())
+      .map(cleanQuestionLine)
       .reverse()
       .find(
         (line) =>
           line.endsWith("?") || line.endsWith("？") || line.endsWith("؟"),
       );
 
-    if (!lines) {
+    if (!questionLine) {
       addLogEntry("No valid follow-up question generated");
       return "";
     }
 
-    // Stop at the first letter of any script, not just a-z: an ASCII-only
-    // class wipes a non-Latin question (Chinese, Arabic, ...) to an empty string.
-    let questionLine = lines.replace(/^[^\p{L}]+/u, "");
-
-    questionLine = questionLine.charAt(0).toUpperCase() + questionLine.slice(1);
+    const question =
+      questionLine.charAt(0).toUpperCase() + questionLine.slice(1);
 
     addLogEntry("Generated follow-up question successfully");
 
-    return questionLine;
+    return question;
   } catch (error) {
     addLogEntry(`Error generating follow-up question: ${error}`);
     return "";

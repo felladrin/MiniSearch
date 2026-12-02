@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-02
+
+- The suggested follow-up question no longer loses its first characters or disappears. A question that began with a digit ("3D printing: is it worth it?") lost the digits, a Spanish one lost its opening "¿", and a question the model wrapped in quotes or bold was thrown away, so the box stayed empty. Only list markers (including "1、" and fullwidth numbering), markdown headings, leading emoji, and wrapping quotes or emphasis are removed now.
+
 ## 2026-12-01
 
 - Security: the published Docker image no longer includes npm. The server never used it, and npm's own copy of `glob` 13.0.6 carried a code scanning finding (CVE-2026-137196, medium) whose fix exists only in glob 14, which npm, up to 12.2.3, does not accept. The image now starts the server with `vite preview` directly. `docker compose` for development builds a separate stage that keeps npm, so `npm run dev` and `npm run lint` inside the dev container work as before. If you ran `npm` inside the production container, that no longer works.
