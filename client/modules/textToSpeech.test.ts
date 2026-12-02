@@ -280,10 +280,19 @@ describe("prepareTextForSpeech", () => {
     );
   });
 
-  it("keeps the symbols that are part of what is said", () => {
-    const text =
-      "I write C# and F#, the #1 pick is ~5 km away, and snake_case is fine.";
+  it("keeps an underscore inside a word", () => {
+    const text = "Use snake_case and MAX_TOKENS_2 here.";
     expect(tts.prepareTextForSpeech(text, "<think>", "</think>")).toBe(text);
+  });
+
+  it("drops every # and ~, which Piper would read aloud", () => {
+    expect(
+      tts.prepareTextForSpeech(
+        "I write C#, the #1 pick is ~5 km away.",
+        "<think>",
+        "</think>",
+      ),
+    ).toBe("I write C, the 1 pick is 5 km away.");
   });
 
   it("still drops heading, strikethrough and underscore emphasis markers", () => {
