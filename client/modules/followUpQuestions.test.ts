@@ -222,4 +222,30 @@ describe("generateFollowUpQuestion and reasoning", () => {
     expect(prompt).toContain("Cats are independent.");
     expect(prompt).not.toContain("The user wants cat facts.");
   });
+
+  it("ignores a question that only appears in the reasoning", async () => {
+    mockedGenerateReplyToMessages.mockResolvedValue(
+      "<think>\nShould I ask about the cost?\n</think>\n\nNo question here.",
+    );
+
+    expect(
+      await generateFollowUpQuestion({
+        topic: "cats",
+        currentContent: "Cats are independent.",
+      }),
+    ).toBe("");
+  });
+
+  it("ignores a reply that never leaves the reasoning", async () => {
+    mockedGenerateReplyToMessages.mockResolvedValue(
+      "<think>\nMaybe ask about the cost?",
+    );
+
+    expect(
+      await generateFollowUpQuestion({
+        topic: "cats",
+        currentContent: "Cats are independent.",
+      }),
+    ).toBe("");
+  });
 });

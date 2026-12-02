@@ -80,7 +80,7 @@ Respond with just the question, no additional text or explanations.`,
     // reading or writing of the chat's conversation summary.
     const response = await generateReplyToMessages(promptMessages);
 
-    const questionLine = response
+    const questionLine = answerOnly(response)
       .trim()
       .split("\n")
       .map(cleanQuestionLine)
