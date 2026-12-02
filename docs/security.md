@@ -80,7 +80,7 @@ The full trust model lives in [`.github/SECURITY.md`](../.github/SECURITY.md) ("
 - Input validation on all endpoints
 - Sanitization of user-generated content
 - Search token generation: a per-process token generated on first use and recorded in a temp file (`server/searchToken.ts`), using 32 bytes from the `node:crypto` CSPRNG, with the file restricted to its owner (`0600`)
-- HTTPS enforcement in production
+- Transport security sits in front of the container: the app serves plain HTTP, so TLS and any `Strict-Transport-Security` header belong to the reverse proxy or the hosting platform
 - Regular dependency updates via Renovate
 - **Argon2 Hashing**: Access keys hashed using argon2id for secure validation (not storage encryption)
 - **Cross-Origin Isolation**: COOP/COEP headers for SharedArrayBuffer security
