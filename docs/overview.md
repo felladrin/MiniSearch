@@ -515,9 +515,10 @@ Lightweight state persisted across sessions via `createLocalStoragePubSub` patte
 ### Server-Side Bootstrap (vite.config.ts)
 
 1. Loads environment variables via `dotenv.config`
-2. Regenerates the search token used for CSRF protection, on build only
-3. Injects build metadata as compile-time replacements (`VITE_BUILD_DATE_TIME`, `VITE_COMMIT_SHORT_HASH`, the last one taken from `.source-commit` when the deploy workflow wrote it)
-4. Registers all middleware hooks (see Server Hook System above)
+2. Injects build metadata as compile-time replacements (`VITE_BUILD_DATE_TIME`, `VITE_COMMIT_SHORT_HASH`, the last one taken from `.source-commit` when the deploy workflow wrote it)
+3. Registers all middleware hooks (see Server Hook System above)
+
+The CSRF search token is not part of this list. `server/searchToken.ts` draws it on first use in each process and holds it for that process's life, so nothing is written at build time: a token baked into the image would be one every container of that build shares. The whole lifecycle is in the search token lifecycle section of `docs/security.md`.
 
 ### Client-Side Bootstrap (client/index.tsx)
 
