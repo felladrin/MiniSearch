@@ -4,7 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-12-02
 
-- Clearing the reasoning start or end marker in the AI settings no longer hides the answer. With the start marker empty, every response counted as an unfinished reasoning block, so the answer card showed it all as reasoning and no answer. A cleared marker now means the response has no reasoning block, and the text is shown, spoken and reused in follow-up prompts as the answer.
+- Clearing the reasoning start or end marker in the AI settings no longer hides the answer. With the start marker empty, every response counted as an unfinished reasoning block, so the answer card showed it all as reasoning and no answer. Now a response without the end marker is shown, spoken and reused in follow-up prompts as the answer, while the text before an end marker still counts as reasoning, so models whose template opens the reasoning block keep their thinking out of the answer. A cleared end marker turns reasoning parsing off.
 
 ## 2026-12-01
 

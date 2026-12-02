@@ -55,32 +55,40 @@ describe("splitReasoning", () => {
     });
   });
 
-  it.each([
-    ["start", "", "</think>"],
-    ["end", "<think>", ""],
-  ])(
-    "keeps the whole text as the answer when the %s marker is cleared",
-    (_, startMarker, endMarker) => {
-      expect(
-        splitReasoning("The answer is 4.", startMarker, endMarker),
-      ).toEqual({
+  it("keeps the whole text as the answer when the start marker is cleared and no end marker appears", () => {
+    expect(splitReasoning("The answer is 4.", "", "</think>")).toEqual({
+      reasoning: "",
+      answer: "The answer is 4.",
+      isOpen: false,
+    });
+  });
+
+  it("treats the text before the end marker as reasoning when the start marker is cleared", () => {
+    expect(
+      splitReasoning(
+        "I should add 2 and 2.</think>\n\nThe answer is 4.",
+        "",
+        "</think>",
+      ),
+    ).toEqual({
+      reasoning: "I should add 2 and 2.",
+      answer: "\n\nThe answer is 4.",
+      isOpen: false,
+    });
+  });
+
+  it("keeps the whole text as the answer when the end marker is cleared", () => {
+    for (const text of [
+      "The answer is 4.",
+      "<think>hmm</think>The answer is 4.",
+    ]) {
+      expect(splitReasoning(text, "<think>", "")).toEqual({
         reasoning: "",
-        answer: "The answer is 4.",
+        answer: text,
         isOpen: false,
       });
-      expect(
-        splitReasoning(
-          "<think>hmm</think>The answer is 4.",
-          startMarker,
-          endMarker,
-        ),
-      ).toEqual({
-        reasoning: "",
-        answer: "<think>hmm</think>The answer is 4.",
-        isOpen: false,
-      });
-    },
-  );
+    }
+  });
 
   it("trims before checking the start marker, like the UI does", () => {
     expect(
