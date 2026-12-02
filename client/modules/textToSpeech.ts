@@ -30,9 +30,11 @@ export interface VoiceOption {
 
 /**
  * Strips the reasoning block, links and markdown punctuation so both engines
- * are fed the same plain text. The reasoning rule is the UI's shared one: only
- * a block at the start of the response counts, and an unterminated one has no
- * answer to speak.
+ * are fed the same plain text. Only markdown syntax goes: a `#` that is not a
+ * heading marker ("C#", "#1"), a `~` that is not a strikethrough ("~5 km") and
+ * an underscore inside a word ("snake_case") are said as written. The
+ * reasoning rule is the UI's shared one: only a block at the start of the
+ * response counts, and an unterminated one has no answer to speak.
  */
 export function prepareTextForSpeech(
   text: string,
@@ -45,7 +47,12 @@ export function prepareTextForSpeech(
     reasoningEndMarker,
   );
   const withoutLinks = answer.replace(/\[([^\]]+)\]\([^)]+\)/g, "($1)");
-  return withoutLinks.replace(/[#*`_~[\]]/g, "").trim();
+  return withoutLinks
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "")
+    .replace(/~~/g, "")
+    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
+    .replace(/[*`[\]]/g, "")
+    .trim();
 }
 
 /**
