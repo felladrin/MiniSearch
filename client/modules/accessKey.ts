@@ -2,6 +2,7 @@ import { notifications } from "@mantine/notifications";
 import { ARGON2_PARAMETERS } from "@shared/argon2Parameters";
 import { argon2id } from "hash-wasm";
 import { addLogEntry } from "./logEntries";
+import * as safeStorage from "./safeStorage";
 
 const ACCESS_KEY_STORAGE_KEY = "accessKeyHash";
 
@@ -63,7 +64,7 @@ export async function validateAccessKey(
         hash,
         timestamp: Date.now(),
       };
-      localStorage.setItem(ACCESS_KEY_STORAGE_KEY, JSON.stringify(storedData));
+      safeStorage.setItem(ACCESS_KEY_STORAGE_KEY, JSON.stringify(storedData));
       addLogEntry("Access key hash stored");
       return "valid";
     }
@@ -92,7 +93,7 @@ export async function verifyStoredAccessKey(
 ): Promise<boolean> {
   if (timeoutHours === 0) return false;
 
-  const storedData = localStorage.getItem(ACCESS_KEY_STORAGE_KEY);
+  const storedData = safeStorage.getItem(ACCESS_KEY_STORAGE_KEY);
   if (!storedData) return false;
 
   let hash: string;
@@ -101,13 +102,13 @@ export async function verifyStoredAccessKey(
     ({ hash, timestamp } = JSON.parse(storedData) as StoredAccessKey);
   } catch (error) {
     addLogEntry(`Error reading stored access key: ${error}`);
-    localStorage.removeItem(ACCESS_KEY_STORAGE_KEY);
+    safeStorage.removeItem(ACCESS_KEY_STORAGE_KEY);
     return false;
   }
 
   const expirationTime = timeoutHours * 60 * 60 * 1000;
   if (Date.now() - timestamp > expirationTime) {
-    localStorage.removeItem(ACCESS_KEY_STORAGE_KEY);
+    safeStorage.removeItem(ACCESS_KEY_STORAGE_KEY);
     addLogEntry("Stored access key expired");
     return false;
   }
@@ -138,7 +139,7 @@ export async function verifyStoredAccessKey(
     }
 
     if (data.valid === false) {
-      localStorage.removeItem(ACCESS_KEY_STORAGE_KEY);
+      safeStorage.removeItem(ACCESS_KEY_STORAGE_KEY);
       addLogEntry("Stored access key is no longer valid");
       return false;
     }
