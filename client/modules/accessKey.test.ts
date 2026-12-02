@@ -36,6 +36,16 @@ vi.mock("@mantine/notifications", () => ({
 
 const TIMEOUT_HOURS = 24;
 
+/** Stands in for a browser that blocks site data: every access throws. */
+function blockSiteData() {
+  const denied = () => {
+    throw new DOMException("Access is denied", "SecurityError");
+  };
+  for (const method of ["getItem", "setItem", "removeItem"] as const) {
+    vi.spyOn(localStorage, method).mockImplementation(denied);
+  }
+}
+
 /** Checks that a stored key was dropped without a call to the server. */
 function expectStoredKeyDiscarded(result: unknown) {
   expect(result).toBe(false);
@@ -140,6 +150,29 @@ describe("Access Key Module", () => {
       expect(notifications.show).toHaveBeenCalledWith(
         expect.objectContaining({ title: "Too many attempts" }),
       );
+    });
+  });
+
+  describe("when the browser blocks site data", () => {
+    it("still lets in a key the server accepted, though it cannot be remembered", async () => {
+      const { validateAccessKey } = await import("./accessKey");
+      const { notifications } = await import("@mantine/notifications");
+      mockFetch.mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({ valid: true }),
+      });
+      blockSiteData();
+
+      await expect(validateAccessKey("test-key")).resolves.toBe("valid");
+      expect(notifications.show).not.toHaveBeenCalled();
+    });
+
+    it("asks for the key instead of failing when it looks for a stored one", async () => {
+      const { verifyStoredAccessKey } = await import("./accessKey");
+      blockSiteData();
+
+      await expect(verifyStoredAccessKey(TIMEOUT_HOURS)).resolves.toBe(false);
+      expect(mockFetch).not.toHaveBeenCalled();
     });
   });
 
