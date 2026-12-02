@@ -84,7 +84,7 @@ MiniSearch works out of the box with browser-based AI inference. Search works im
    - **Internal API**: Configure OpenAI-compatible endpoint
    - **AI Horde**: Pre-configured distributed computing
 5. The app will download ~300MB-1GB model files on first use (browser mode)
-6. Subsequent loads are instant (cached in IndexedDB)
+6. Subsequent loads are instant (cached in the browser's Origin Private File System)
 
 ### Optional: Restrict Access
 
