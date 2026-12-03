@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-03
+
+- Plain-text pages that ground an AI answer, such as RFCs, raw READMEs and `.txt` files, are now read as text. They used to go through the HTML converter, which dropped everything written in angle brackets (`<stdio.h>`, `<field-name>`) as if it were a tag and ran all paragraphs together, so the passages picked for the answer were cut at arbitrary points.
+
 ## 2026-12-02
 
 - The published image now reports the version it was released as. The package manifest in git stays at `1.0.0`, because a release is cut from a commit that predates its version, so the release workflow stamps the version into the manifest in its own build context. The server's outbound `User-Agent` and the version the running instance reports name the release (a second release on one day reports as `2026.12.3+1`) instead of `1.0.0` forever.

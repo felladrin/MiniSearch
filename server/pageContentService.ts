@@ -553,6 +553,19 @@ async function readHop(url: URL, deadline: AbortSignal): Promise<HopResult> {
     }
   }
 
+  // Plain text is already the text. Read as markup, every `<stdio.h>` or
+  // `<field-name>` in an RFC or a README is dropped as a tag, and its line
+  // breaks collapse, so the paragraphs the passages are cut at are gone.
+  // Windows line breaks are normalized, or `\r\n\r\n` would not read as the
+  // blank line between paragraphs.
+  if (contentType.trim().toLowerCase().startsWith("text/plain")) {
+    return {
+      outcome: "ok",
+      text: decodeDocument(bytes, contentType).replace(/\r\n?/g, "\n"),
+      bodyTruncated: truncated,
+    };
+  }
+
   return {
     outcome: "ok",
     html: decodeDocument(bytes, contentType),
@@ -1187,8 +1200,8 @@ async function fetchPageContent(
     const html = download.text ?? extractReadableText(download.html ?? "");
     const passages = splitIntoPassages(html);
     const content = passages.join("\n");
-    // A PDF has no markup to read a headline out of, so it ranks on the query
-    // alone.
+    // A PDF or a plain-text page has no markup to read a headline out of, so
+    // it ranks on the query alone.
     const contextTerms =
       download.html === undefined ? [] : extractPageContext(download.html);
 
