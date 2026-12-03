@@ -5,6 +5,7 @@ Notable changes, grouped by date, most recent first.
 ## 2026-12-03
 
 - Plain-text pages that ground an AI answer, such as RFCs, raw READMEs and `.txt` files, are now read as text. They used to go through the HTML converter, which dropped everything written in angle brackets (`<stdio.h>`, `<field-name>`) as if it were a tag and ran all paragraphs together, so the passages picked for the answer were cut at arbitrary points.
+- The summary of earlier turns no longer holds the model's reasoning. When a long conversation was folded into a summary by a model that returns its reasoning, the reasoning block was stored with it, and since the summary is capped, the reasoning could push the actual summary out of the prompt. Now only what comes after the reasoning is stored.
 
 ## 2026-12-02
 
