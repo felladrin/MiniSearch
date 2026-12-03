@@ -42,6 +42,7 @@ import { getLatestSearchAttempt, recordSearchAttempt } from "./searchAttempts";
 import { selectLlmSearchResults } from "./searchResultSelection";
 import { getSystemPrompt } from "./systemPrompt";
 import {
+  answerOnly,
   ChatGenerationError,
   defaultContextSize,
   getEffectiveContextSize,
@@ -222,7 +223,7 @@ async function createLlmSummary(
   try {
     const strategy = await getCurrentInferenceStrategy();
     return capToSummaryLimit(
-      (await strategy.generateChat(chat, () => {}, signal)).trim(),
+      answerOnly(await strategy.generateChat(chat, () => {}, signal)).trim(),
     );
   } catch (e) {
     // A stopped chat needs no summary at all.
