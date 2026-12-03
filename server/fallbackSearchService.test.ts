@@ -119,6 +119,7 @@ const FALLBACK_VARIABLES = [
   "SEARCH_FALLBACK_PARALLEL_API_KEY",
   "SEARCH_FALLBACK_YOUCOM_API_KEY",
   "SEARCH_FALLBACK_KEENABLE_API_KEY",
+  "SEARCH_FALLBACK_SPECSTREAM_API_KEY",
   "SEARCH_FALLBACK_PROVIDER",
   "SEARCH_FALLBACK_API_KEY",
 ] as const;
@@ -1324,7 +1325,7 @@ describe("configuration", () => {
     listProviders("parallel, Bing");
 
     expect(() => assertSearchFallbackConfiguration()).toThrow(
-      "SEARCH_FALLBACK_PROVIDERS has unknown provider names: bing; valid names: parallel, youcom, keenable.",
+      "SEARCH_FALLBACK_PROVIDERS has unknown provider names: bing; valid names: parallel, youcom, keenable, specstream.",
     );
     await expect(
       fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
@@ -1866,6 +1867,7 @@ describe("getFallbackProviderStats", () => {
       parallel: zero,
       youcom: zero,
       keenable: zero,
+      specstream: zero,
     });
   });
 });
@@ -1963,5 +1965,194 @@ describe("Keenable", () => {
     await expect(
       fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
     ).rejects.toThrow("without a results array");
+  });
+});
+
+describe("SpecStream", () => {
+  const SPECSTREAM_KEY_VARIABLE = "SEARCH_FALLBACK_SPECSTREAM_API_KEY";
+  const SPECSTREAM_URL = "https://api.specstream.ai/v1/web-search";
+  const SNIPPET =
+    "A snippet that SpecStream returns for a page that matched the query, long enough to read as a summary.";
+  const specstreamReply = (sources: unknown[]) =>
+    createMockResponse(JSON.stringify({ data: { sources } }), {
+      contentType: "application/json",
+    });
+  const runSpecStream = async (sources: unknown[], limit = 10) => {
+    process.env.SEARCH_FALLBACK_PROVIDERS = "specstream";
+    process.env[SPECSTREAM_KEY_VARIABLE] = "specstream-test-value";
+    fetchMock.mockResolvedValueOnce(specstreamReply(sources));
+    return fetchFallbackTextResults(QUERY, limit, FULL_BUDGET_MS);
+  };
+  const requestedUrl = (index = 0) =>
+    new URL(String(fetchMock.mock.calls[index][0]));
+
+  it("stays out of the default list while it has no key", async () => {
+    queueAllKeylessProviders();
+
+    await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+
+    expect(requestedUrls().some((url) => url.startsWith(SPECSTREAM_URL))).toBe(
+      false,
+    );
+  });
+
+  it("joins the default list when its key is set", async () => {
+    process.env[SPECSTREAM_KEY_VARIABLE] = "specstream-test-value";
+    queueAllKeylessProviders();
+    fetchMock.mockResolvedValueOnce(specstreamReply([]));
+
+    await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+
+    expect(
+      requestedUrls().filter((url) => url.startsWith(SPECSTREAM_URL)),
+    ).toHaveLength(1);
+  });
+
+  it("stops at start when it is listed without a key, naming the variable", async () => {
+    process.env.SEARCH_FALLBACK_PROVIDERS = "parallel, specstream";
+
+    expect(() => assertSearchFallbackConfiguration()).toThrow(
+      "SEARCH_FALLBACK_PROVIDERS lists specstream, which needs SEARCH_FALLBACK_SPECSTREAM_API_KEY",
+    );
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow("SEARCH_FALLBACK_SPECSTREAM_API_KEY");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("sends one GET on the fast tier with the key as a Bearer token", async () => {
+    await runSpecStream([]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = requestedUrl();
+    expect(`${url.origin}${url.pathname}`).toBe(SPECSTREAM_URL);
+    expect(url.searchParams.get("q")).toBe(QUERY);
+    expect(url.searchParams.get("num")).toBe("10");
+    expect(url.searchParams.get("speed")).toBe("fast");
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("GET");
+    expect(requestHeaders(0).Authorization).toBe(
+      "Bearer specstream-test-value",
+    );
+  });
+
+  it("asks for at most 20 results", async () => {
+    await runSpecStream([], 80);
+
+    expect(requestedUrl().searchParams.get("num")).toBe("20");
+  });
+
+  it("reads the sources inside data, using the snippet or else the highlights", async () => {
+    const results = await runSpecStream([
+      {
+        url: "https://example.com/1",
+        title: "First",
+        snippet: `  ${SNIPPET}\n`,
+        published: "2026-11-20",
+        highlights: ["unused highlight"],
+      },
+      {
+        url: "https://example.com/2",
+        title: "Second",
+        snippet: "",
+        published: null,
+        highlights: ["First highlight.", "Second highlight."],
+      },
+      { title: "No url", snippet: SNIPPET },
+      { url: "https://example.com/4", title: "Nothing to show", snippet: null },
+      "not an object",
+    ]);
+
+    expect(results).toEqual([
+      ["First", SNIPPET, "https://example.com/1"],
+      ["Second", "First highlight. Second highlight.", "https://example.com/2"],
+    ]);
+  });
+
+  it("throws instead of answering empty when the sources sit at the top level", async () => {
+    process.env.SEARCH_FALLBACK_PROVIDERS = "specstream";
+    process.env[SPECSTREAM_KEY_VARIABLE] = "specstream-test-value";
+    fetchMock.mockResolvedValueOnce(
+      createMockResponse(
+        JSON.stringify({
+          sources: [
+            { url: "https://example.com/1", title: "First", snippet: SNIPPET },
+          ],
+        }),
+        { contentType: "application/json" },
+      ),
+    );
+
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow("without a data.sources array");
+  });
+
+  it.each([
+    [401, "the API key was refused"],
+    [402, "the account is out of credit"],
+  ])("names a %i without SpecStream's own message", async (status, reason) => {
+    process.env.SEARCH_FALLBACK_PROVIDERS = "specstream";
+    process.env[SPECSTREAM_KEY_VARIABLE] = "specstream-test-value";
+    fetchMock.mockResolvedValueOnce(
+      createMockResponse(
+        JSON.stringify({
+          error: {
+            code: "x",
+            message: "PRIVATE UPSTREAM MESSAGE",
+            details: {},
+          },
+        }),
+        { status, contentType: "application/json" },
+      ),
+    );
+
+    const error = await rejectionOfSearch();
+
+    expect(String(error)).toContain(`status ${status}: ${reason}`);
+    expect(String(error)).not.toContain("PRIVATE UPSTREAM MESSAGE");
+  });
+
+  it("pauses after a 429 for the seconds Retry-After asks", async () => {
+    process.env.SEARCH_FALLBACK_PROVIDERS = "specstream";
+    process.env[SPECSTREAM_KEY_VARIABLE] = "specstream-test-value";
+    fetchMock.mockResolvedValueOnce(
+      createMockResponse("", { status: 429, headers: { "retry-after": "30" } }),
+    );
+
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow("status 429");
+
+    const stats = getFallbackProviderStats().specstream;
+    expect(stats.rateLimited).toBe(1);
+    expect(stats.pausedForMs).toBeGreaterThan(29_000);
+    expect(stats.pausedForMs).toBeLessThanOrEqual(30_000);
+  });
+
+  it("never writes the query, the API key or the response text to the log", async () => {
+    const capture = startLogCapture();
+    try {
+      await runSpecStream([
+        {
+          url: "https://example.com/private",
+          title: "PRIVATE RESPONSE TITLE",
+          snippet: "PRIVATE RESPONSE SNIPPET",
+        },
+      ]);
+
+      const output = capture.lines.join("\n");
+      for (const form of [
+        QUERY,
+        encodeURIComponent(QUERY),
+        "PRIVATE RESPONSE TITLE",
+        "PRIVATE RESPONSE SNIPPET",
+        "specstream-test-value",
+      ]) {
+        expect(output).not.toContain(form);
+      }
+      expect(capture.lines.length).toBeGreaterThan(0);
+    } finally {
+      capture.stop();
+    }
   });
 });

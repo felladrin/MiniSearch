@@ -28,6 +28,8 @@ const MAX_RATE_LIMIT_PAUSE_MS = 3_600_000;
 const MIN_RATE_LIMIT_PAUSE_MS = 1_000;
 // The most results one Keenable search returns; it refuses a larger count.
 const KEENABLE_MAX_RESULTS = 50;
+// The most results one SpecStream search is asked for.
+const SPECSTREAM_MAX_RESULTS = 20;
 
 // One per server process: Parallel uses it for free-tier rate limiting and
 // one MiniSearch instance is one client, so a fresh one per request would shed
@@ -75,9 +77,20 @@ interface KeenableSearchDocument {
   results?: KeenableSearchResult[];
 }
 
+interface SpecStreamSource {
+  url?: string;
+  title?: string | null;
+  snippet?: string | null;
+  highlights?: string[] | null;
+}
+
+interface SpecStreamSearchDocument {
+  data?: { sources?: SpecStreamSource[] } | null;
+}
+
 type TextualResult = [title: string, content: string, url: string];
 
-type ProviderName = "parallel" | "youcom" | "keenable";
+type ProviderName = "parallel" | "youcom" | "keenable" | "specstream";
 
 interface MappedResults {
   results: TextualResult[];
@@ -85,9 +98,10 @@ interface MappedResults {
   pageTexts?: Map<string, string>;
 }
 
-interface FallbackProvider {
+interface McpFallbackProvider {
   name: ProviderName;
   apiKeyVariable: string;
+  keyRequired?: false;
   endpointUrl: (apiKey: string) => string;
   /** The headers that carry the key, and any the provider needs on every request. Bearer when absent. */
   headers?: (apiKey: string) => Record<string, string>;
@@ -97,6 +111,25 @@ interface FallbackProvider {
   ) => { name: string; arguments: Record<string, unknown> };
   mapResults: (document: object, limit: number) => MappedResults;
 }
+
+/**
+ * A provider with a plain HTTP search API instead of an MCP endpoint. It has
+ * no keyless tier, so it joins the default list only when its key is set, and
+ * naming it without a key stops the server at start.
+ */
+interface HttpFallbackProvider {
+  name: ProviderName;
+  apiKeyVariable: string;
+  keyRequired: true;
+  search: (
+    query: string,
+    limit: number,
+    apiKey: string,
+    signal: AbortSignal,
+  ) => Promise<MappedResults>;
+}
+
+type FallbackProvider = McpFallbackProvider | HttpFallbackProvider;
 
 const PROVIDERS: readonly FallbackProvider[] = [
   {
@@ -158,6 +191,12 @@ const PROVIDERS: readonly FallbackProvider[] = [
     }),
     mapResults: (document, limit) =>
       mapKeenableResults(document as KeenableSearchDocument, limit),
+  },
+  {
+    name: "specstream",
+    apiKeyVariable: "SEARCH_FALLBACK_SPECSTREAM_API_KEY",
+    keyRequired: true,
+    search: searchWithSpecStream,
   },
 ];
 
@@ -250,7 +289,11 @@ function readConfiguredProviders(): FallbackProvider[] {
   }
 
   const value = process.env.SEARCH_FALLBACK_PROVIDERS ?? "";
-  if (value.trim() === "") return [...PROVIDERS];
+  if (value.trim() === "") {
+    return PROVIDERS.filter(
+      (provider) => !provider.keyRequired || readApiKey(provider) !== "",
+    );
+  }
 
   const names = value
     .split(",")
@@ -271,7 +314,21 @@ function readConfiguredProviders(): FallbackProvider[] {
     );
   }
 
-  return PROVIDERS.filter((provider) => names.includes(provider.name));
+  const listed = PROVIDERS.filter((provider) => names.includes(provider.name));
+  const missingKey = listed.find(
+    (provider) => provider.keyRequired && readApiKey(provider) === "",
+  );
+  if (missingKey) {
+    throw new Error(
+      `SEARCH_FALLBACK_PROVIDERS lists ${missingKey.name}, which needs ${missingKey.apiKeyVariable}; set the key or leave ${missingKey.name} out.`,
+    );
+  }
+
+  return listed;
+}
+
+function readApiKey(provider: FallbackProvider): string {
+  return (process.env[provider.apiKeyVariable] ?? "").trim();
 }
 
 /**
@@ -456,7 +513,10 @@ async function searchWithProvider(
   limit: number,
   signal: AbortSignal,
 ): Promise<MappedResults> {
-  const apiKey = (process.env[provider.apiKeyVariable] ?? "").trim();
+  const apiKey = readApiKey(provider);
+  if (provider.keyRequired) {
+    return provider.search(query, limit, apiKey, signal);
+  }
   const endpointUrl = provider.endpointUrl(apiKey);
 
   const headers: Record<string, string> = {
@@ -547,6 +607,59 @@ async function searchWithProvider(
   return provider.mapResults(document, limit);
 }
 
+// What each refusal means, so the log can say it without SpecStream's own
+// error text, which is upstream data like any other reply body.
+const SPECSTREAM_STATUS_REASONS: Record<number, string> = {
+  401: "the API key was refused",
+  402: "the account is out of credit",
+};
+
+/**
+ * One GET to SpecStream's web search on its fast tier. A 429 pauses the
+ * provider like an MCP endpoint's does.
+ */
+async function searchWithSpecStream(
+  query: string,
+  limit: number,
+  apiKey: string,
+  signal: AbortSignal,
+): Promise<MappedResults> {
+  const url = new URL("https://api.specstream.ai/v1/web-search");
+  url.searchParams.set("q", query);
+  url.searchParams.set(
+    "num",
+    String(Math.max(1, Math.min(limit, SPECSTREAM_MAX_RESULTS))),
+  );
+  url.searchParams.set("speed", "fast");
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: { Accept: "application/json", Authorization: `Bearer ${apiKey}` },
+    signal,
+  });
+  await rejectIfRateLimited(response);
+  if (!response.ok) {
+    await response.body?.cancel();
+    const reason = SPECSTREAM_STATUS_REASONS[response.status];
+    throw new Error(
+      `The fallback search request failed with status ${response.status}${reason ? `: ${reason}` : ""}`,
+    );
+  }
+
+  const parsed = parseJsonDocument(await response.text());
+  return mapSpecStreamResults(parsed as SpecStreamSearchDocument, limit);
+}
+
+function parseJsonDocument(body: string): object {
+  const parsed = parseJsonReply(body);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(
+      "The fallback search endpoint sent a reply that is not a JSON object",
+    );
+  }
+  return parsed;
+}
+
 /**
  * Reads the JSON-RPC reply to `requestId`. The endpoint answers either one
  * JSON message or an SSE stream of them, and which of them belongs to this
@@ -608,9 +721,14 @@ async function readSearchDocument<SearchDocument>(
 }
 
 function parseJsonBody(body: string): JsonRpcMessage[] {
-  let parsed: unknown;
+  const parsed = parseJsonReply(body);
+  if (Array.isArray(parsed)) return parsed as JsonRpcMessage[];
+  return [parsed as JsonRpcMessage];
+}
+
+function parseJsonReply(body: string): unknown {
   try {
-    parsed = JSON.parse(body);
+    return JSON.parse(body);
   } catch {
     // A raw SyntaxError quotes the offending snippet, which would carry the
     // upstream response into the thrown error and from there into the log.
@@ -618,9 +736,6 @@ function parseJsonBody(body: string): JsonRpcMessage[] {
       "The fallback search endpoint sent a reply that is not JSON",
     );
   }
-
-  if (Array.isArray(parsed)) return parsed as JsonRpcMessage[];
-  return [parsed as JsonRpcMessage];
 }
 
 /**
@@ -713,6 +828,40 @@ function mapKeenableResults(
     },
     limit,
   );
+}
+
+/**
+ * SpecStream nests its results under `data.sources`. The snippet is used
+ * as-is, like a You.com description, and the highlights take over only when
+ * it is empty.
+ */
+function mapSpecStreamResults(
+  document: SpecStreamSearchDocument,
+  limit: number,
+): MappedResults {
+  const sources = document.data?.sources;
+  if (!Array.isArray(sources)) {
+    throw new Error(
+      "The fallback search endpoint returned a document without a data.sources array",
+    );
+  }
+
+  return { results: mapEntries(sources, limit, buildSpecStreamSnippet) };
+}
+
+function buildSpecStreamSnippet(source: SpecStreamSource): string {
+  const snippet =
+    typeof source.snippet === "string"
+      ? source.snippet.replace(/\s+/g, " ").trim()
+      : "";
+  if (snippet) return truncateSnippet(snippet);
+
+  const highlights = Array.isArray(source.highlights)
+    ? source.highlights.filter(
+        (highlight): highlight is string => typeof highlight === "string",
+      )
+    : [];
+  return toSnippet(highlights.join(" "));
 }
 
 function mapEntries<Entry extends { url?: string; title?: string | null }>(
