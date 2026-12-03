@@ -740,6 +740,19 @@ describe("startDictation with the web speech fallback", () => {
     await session.stop();
   });
 
+  it("ends the session quietly when the recognizer hears no speech", async () => {
+    const { session, onEnd, onError } = await startRecognitionSession();
+
+    // Chrome reports a user who stays silent as a `no-speech` error, then
+    // fires `end`: the same silence as above, delivered as an error.
+    instance?.onerror?.({ error: "no-speech" });
+    instance?.onend?.();
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    await session.stop();
+  });
+
   it("says nothing when the recognizer ends because it was stopped", async () => {
     const { session, onEnd, onError } = await startRecognitionSession();
 
