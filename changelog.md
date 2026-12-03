@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-03
+
+- A follow-up search no longer carries a stray day number. When the question had a relative date ("last month") and the model's query held a full date such as "2025-10-05", only the year and month were dropped, so "-05" was searched, which search engines read as an exclusion. Now the whole date is dropped.
+
 ## 2026-12-02
 
 - The published image now reports the version it was released as. The package manifest in git stays at `1.0.0`, because a release is cut from a commit that predates its version, so the release workflow stamps the version into the manifest in its own build context. The server's outbound `User-Agent` and the version the running instance reports name the release (a second release on one day reports as `2026.12.3+1`) instead of `1.0.0` forever.

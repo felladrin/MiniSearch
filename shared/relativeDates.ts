@@ -333,11 +333,11 @@ const MONTH_WORD = `(?:${MONTH_NAMES.flatMap((name) => [name, name.slice(0, 3)])
 /**
  * A year a model writes into a query, alone, as a range or a season, after a
  * month name (written out or abbreviated), or glued to Chinese text: "2023",
- * "2023-2025", "2024-25", "November 2026", "Dec 2026", "2026年11月",
- * "2025 年 3 月".
+ * "2023-2025", "2024-25", "2025-10-05", "November 2026", "Dec 2026",
+ * "2026年11月", "2025 年 3 月".
  */
 const WRITTEN_DATE = new RegExp(
-  `(?:\\b${MONTH_WORD}\\.?\\s+)?${YEAR}(?:\\s*[-–/]\\s*${YEAR}|[-–/]\\d{2}(?!\\d))?(?:\\s*年(?:\\s*\\d{1,2}\\s*月)?)?`,
+  `(?:\\b${MONTH_WORD}\\.?\\s+)?${YEAR}(?:\\s*[-–/]\\s*${YEAR}|[-–/]\\d{2}(?!\\d)(?:[-/]\\d{2}(?!\\d))?)?(?:\\s*年(?:\\s*\\d{1,2}\\s*月)?)?`,
   "gi",
 );
 
