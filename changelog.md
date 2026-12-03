@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-03
+
+- The summary of earlier turns no longer holds the model's reasoning. When a long conversation was folded into a summary by a model that returns its reasoning, the reasoning block was stored with it, and since the summary is capped, the reasoning could push the actual summary out of the prompt. Now only what comes after the reasoning is stored.
+
 ## 2026-12-02
 
 - The published image now reports the version it was released as. The package manifest in git stays at `1.0.0`, because a release is cut from a commit that predates its version, so the release workflow stamps the version into the manifest in its own build context. The server's outbound `User-Agent` and the version the running instance reports name the release (a second release on one day reports as `2026.12.3+1`) instead of `1.0.0` forever.
