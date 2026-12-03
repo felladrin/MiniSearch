@@ -1355,6 +1355,49 @@ describe("fetchPageContents", () => {
     expect(contents[0].content).toContain("CAT SLEEPS");
   });
 
+  const headerParagraph =
+    "   A client sends the header field as <field-name>: <value> on a line of its own, and a server that receives a field it does not recognize MUST ignore that field rather than reject the request.";
+  const codeParagraph =
+    "   A C program that calls printf must contain #include <stdio.h> near the top of the file, and the compiler then rejects a call whose arguments do not match the declared format.";
+
+  /** Reads a plain-text page of two paragraphs joined by `lineBreak`. */
+  async function readPlainTextPage(lineBreak: string) {
+    fetchMock.mockResolvedValue(
+      new Response(
+        ["1.  Header fields", "", headerParagraph, "", codeParagraph].join(
+          lineBreak,
+        ),
+        {
+          status: 200,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        },
+      ),
+    );
+
+    return fetchPageContents("header field printf", [
+      "https://example.com/rfc.txt",
+    ]);
+  }
+
+  it("reads a plain-text page as text, not as markup", async () => {
+    const contents = await readPlainTextPage("\n");
+
+    expect(contents).toHaveLength(1);
+    // Angle brackets in plain text are text, not tags to strip.
+    expect(contents[0].content).toContain("<field-name>: <value>");
+    expect(contents[0].content).toContain("#include <stdio.h>");
+    // Each paragraph stays a passage of its own.
+    expect(contents[0].content.split("\n")).toHaveLength(2);
+  });
+
+  it("keeps the paragraphs of a plain-text page with Windows line breaks", async () => {
+    const contents = await readPlainTextPage("\r\n");
+
+    expect(contents).toHaveLength(1);
+    expect(contents[0].content.split("\n")).toHaveLength(2);
+    expect(contents[0].content).not.toContain("\r");
+  });
+
   it("skips pages that answer with an error status", async () => {
     fetchMock.mockResolvedValue(new Response("nope", { status: 403 }));
 
