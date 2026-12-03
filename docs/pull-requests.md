@@ -11,7 +11,7 @@
 
 ## Search Fallback Providers
 
-A new built-in fallback provider in `server/fallbackSearchService.ts` has to have a keyless tier, so the fallback keeps working without any setup, and a maintainer has to verify how it behaves before it is merged. Every other search service goes through the `custom` provider, which an operator sets up with environment variables alone (see [Custom Provider](configuration.md#custom-provider)). A PR that adds a provider for a service without a keyless tier is closed with a pointer to this section.
+A new built-in fallback provider in `server/fallbackSearchService.ts` has to have a keyless tier, so the fallback keeps working without any setup, and a maintainer has to verify how it behaves before it is merged. Every other search service goes through the `custom` provider, which an operator sets up with environment variables alone (see [Custom Provider](configuration.md#custom-provider)). A PR that adds a provider for a service without a keyless tier is closed with a pointer to this section. Being built in is not an endorsement: the keyless tier is the only reason a provider is there, and MiniSearch has no affiliation with the ones that are.
 
 ## Review Process
 
