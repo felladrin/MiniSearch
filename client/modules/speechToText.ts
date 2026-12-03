@@ -498,6 +498,10 @@ function startWebSpeechDictation(
         settleStop();
         return;
       }
+      // Chrome reports a user who said nothing as a `no-speech` error, then
+      // fires `end`. That is the same silence `onend` already ends quietly, so
+      // it is left to `end` instead of shown as a failure.
+      if (event.error === "no-speech") return;
       const denied =
         event.error === "not-allowed" || event.error === "service-not-allowed";
       const failure = denied

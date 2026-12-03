@@ -459,6 +459,16 @@ describe("normalizeFollowUpDates", () => {
       "Premier League winner 2024-25",
       "Premier League winner 2025",
     ],
+    [
+      "what happened last month",
+      "news 2025-10-05 highlights",
+      "news highlights October 2026",
+    ],
+    [
+      "what happened last month",
+      "news 2025/10/05 highlights",
+      "news highlights October 2026",
+    ],
   ])("anchors %s onto %s", (question, query, searchQuery) => {
     expect(normalizeFollowUpDates(query, [question], AS_OF).searchQuery).toBe(
       searchQuery,
