@@ -9,6 +9,10 @@
 - Run tests with `npm run test` and ensure coverage is maintained
 - Update documentation when making API or feature changes
 
+## Search Fallback Providers
+
+A new built-in fallback provider in `server/fallbackSearchService.ts` has to have a keyless tier, so the fallback keeps working without any setup, and a maintainer has to verify how it behaves before it is merged. Every other search service goes through the `custom` provider, which an operator sets up with environment variables alone (see [Custom Provider](configuration.md#custom-provider)). A PR that adds a provider for a service without a keyless tier is closed with a pointer to this section.
+
 ## Review Process
 
 - Automated checks run on all PRs (Biome formatting/linting, TypeScript type checking, knip dead code detection, jscpd copy-paste detection, architectural linter, documentation validation, npm audit for dependency vulnerabilities, Gitleaks secret scanning)

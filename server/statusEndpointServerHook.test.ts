@@ -132,7 +132,7 @@ describe("statusEndpointServerHook", () => {
       Object.keys(
         (status.searches as { fallbackProviders: object }).fallbackProviders,
       ),
-    ).toEqual(["parallel", "youcom", "keenable"]);
+    ).toEqual(["parallel", "youcom", "keenable", "custom"]);
   });
 
   it("publishes the page-read circuit count beside the outcome counters", async () => {
