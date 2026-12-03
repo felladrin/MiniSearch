@@ -4,6 +4,11 @@ import { repository, version } from "../package.json" with { type: "json" };
 const scorePassagesMock = vi.hoisted(() => vi.fn());
 vi.mock("./biEncoderService.ts", () => ({ scorePassages: scorePassagesMock }));
 
+const solvePageChallengeMock = vi.hoisted(() => vi.fn());
+vi.mock("./pageChallengeSolver.ts", () => ({
+  solvePageChallenge: solvePageChallengeMock,
+}));
+
 const lookupMock = vi.hoisted(() => vi.fn());
 const pdfGetTextMock = vi.hoisted(() => vi.fn());
 const pdfDestroyMock = vi.hoisted(() => vi.fn());
@@ -71,6 +76,7 @@ ${paragraph("Cats sleep between twelve and sixteen hours a day.")}
 
 beforeEach(() => {
   scorePassagesMock.mockReset().mockResolvedValue([]);
+  solvePageChallengeMock.mockReset().mockResolvedValue(null);
   fetchMock.mockReset();
   lookupMock.mockReset();
   lookupMock.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
@@ -973,6 +979,9 @@ describe("host circuit breaker", () => {
     fetchMock.mockResolvedValue(new Response("nope", { status }));
   }
 
+  // A refused read is not one request: the link-preview user agents retry
+  // the refusal inside the same read, so a refused read costs three requests
+  // and the breaker still counts it as one refusal.
   async function boxHost(breaker: PageReadHostBreaker, host: string) {
     refuse(403);
     for (const page of ["a", "b", "c"]) {
@@ -990,7 +999,7 @@ describe("host circuit breaker", () => {
           .skipped,
       ).toEqual({ httpForbidden: 1 });
     }
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
     expect(breaker.getOpens()).toBe(1);
 
     // Boxed now: the fourth read is refused here and never reaches the host,
@@ -999,7 +1008,7 @@ describe("host circuit breaker", () => {
     expect(
       (await countOutcomes("https://wall.example.com/d", breaker)).skipped,
     ).toEqual({ skippedByBreaker: 1 });
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
 
     // The box is per host.
     expect(
@@ -1070,11 +1079,13 @@ describe("host circuit breaker", () => {
     await countOutcomes("https://mixed.example.com/f", breaker);
 
     // Six refusals, never three in a row, so every read reached the host.
+    // The refusals cost three requests each (the read and its two preview
+    // agents); the dead link and the thin page cost one.
     respondWithHtml(articlePage);
     expect(
       (await countOutcomes("https://mixed.example.com/g", breaker)).read,
     ).toBe(1);
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(fetchMock).toHaveBeenCalledTimes(21);
     expect(breaker.getOpens()).toBe(0);
   });
 
@@ -1092,14 +1103,14 @@ describe("host circuit breaker", () => {
     expect(
       (await countOutcomes("https://wall.example.com/e", breaker)).read,
     ).toBe(1);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
     // One Response object serves every mocked fetch, and the probe consumed
     // its body, so the next read needs a fresh one.
     respondWithHtml(articlePage);
     expect(
       (await countOutcomes("https://wall.example.com/f", breaker)).read,
     ).toBe(1);
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(11);
     expect(breaker.getOpens()).toBe(1);
   });
 
@@ -1111,13 +1122,34 @@ describe("host circuit breaker", () => {
     expect(
       (await countOutcomes("https://wall.example.com/probe", breaker)).skipped,
     ).toEqual({ httpForbidden: 1 });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
 
     expect(
       (await countOutcomes("https://wall.example.com/after", breaker)).skipped,
     ).toEqual({ skippedByBreaker: 1 });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
     expect(breaker.getOpens()).toBe(2);
+  });
+
+  it("closes the box when a refused probe recovers through the ladder", async () => {
+    const breaker = new PageReadHostBreaker(breakerOptions);
+    await boxHost(breaker, "wall.example.com");
+    await vi.advanceTimersByTimeAsync(breakerOptions.resetTimeout + 1);
+
+    // The probe itself is refused, but the first preview agent gets through:
+    // the read worked, so the host must not be charged for the refusal and
+    // the half-open probe must be allowed to close the circuit.
+    fetchMock.mockResolvedValueOnce(new Response("nope", { status: 403 }));
+    respondWithHtml(articlePage);
+    expect(
+      (await countOutcomes("https://wall.example.com/probe", breaker)).read,
+    ).toBe(1);
+    expect(breaker.getOpens()).toBe(1);
+
+    respondWithHtml(articlePage);
+    expect(
+      (await countOutcomes("https://wall.example.com/after", breaker)).read,
+    ).toBe(1);
   });
 
   it("sends one probe when the boxed host appears twice in the same batch", async () => {
@@ -1137,7 +1169,7 @@ describe("host circuit breaker", () => {
     // The reads run in parallel. The first to ask is the probe; the second is
     // refused rather than sent behind it, which is the double read the box
     // exists to stop.
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
     expect(contents).toHaveLength(1);
     expect(after.read - before.read).toBe(1);
     expect(
@@ -1160,8 +1192,489 @@ describe("host circuit breaker", () => {
     ).toEqual({ skippedByBreaker: 1 });
     // One request more: the redirect itself. The host it pointed at was never
     // asked, and sending a redirect did not count against the host that sent it.
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
     expect(breaker.getOpens()).toBe(1);
+  });
+});
+
+describe("blocked pages", () => {
+  function respondWithArticle() {
+    return new Response(articlePage, {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  }
+
+  const scriptedShell = `<html><body><script>document.cookie="s=1";location.href="/verify";</script></body></html>`;
+  const shellResponse = () =>
+    new Response(scriptedShell, {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    });
+
+  /**
+   * Serves the shell to the first attempt and to both preview agents, then
+   * whatever the case needs after the ladder reaches the solver.
+   */
+  function mockShellThen(...then: Response[]) {
+    fetchMock
+      .mockResolvedValueOnce(shellResponse())
+      .mockResolvedValueOnce(shellResponse())
+      .mockResolvedValueOnce(shellResponse());
+    for (const response of then) fetchMock.mockResolvedValueOnce(response);
+  }
+
+  /**
+   * Reads the shell with the solver answering `navigation`, then the article
+   * behind its navigation. One entry so the two challenge tests do not read
+   * as a clone of each other.
+   */
+  async function readShellAfter(
+    navigation: Record<string, unknown> | null,
+  ): Promise<{ url: string; content: string }[]> {
+    solvePageChallengeMock.mockResolvedValueOnce(navigation);
+    mockShellThen(respondWithArticle());
+    return fetchPageContents(
+      "cats",
+      ["https://example.com/check"],
+      new PageReadHostBreaker(),
+    );
+  }
+
+  it("retries a refused read as the link-preview agents and keeps the page", async () => {
+    // 403 is the ordinary wall; 202 is AWS WAF's challenge, a refusal that
+    // `response.ok` calls a success and only the refusal set catches.
+    for (const status of [403, 202]) {
+      fetchMock.mockReset();
+      fetchMock
+        .mockResolvedValueOnce(new Response("nope", { status }))
+        .mockResolvedValueOnce(respondWithArticle());
+
+      const contents = await fetchPageContents(
+        "cats",
+        [`https://example.com/cats?wall=${status}`],
+        new PageReadHostBreaker(),
+      );
+
+      expect(contents[0].content).toContain("twelve and sixteen hours");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[1][1].headers["User-Agent"]).toContain(
+        "Slackbot",
+      );
+    }
+  });
+
+  it("retries the second preview agent when the first is refused too", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response("nope", { status: 429 }))
+      .mockResolvedValueOnce(new Response("nope", { status: 403 }))
+      .mockResolvedValueOnce(respondWithArticle());
+
+    const contents = await fetchPageContents(
+      "cats",
+      ["https://example.com/rate"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(contents).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2][1].headers["User-Agent"]).toContain(
+      "facebookexternalhit",
+    );
+  });
+
+  it("keeps the refusal outcome when no preview agent gets through", async () => {
+    fetchMock.mockResolvedValue(new Response("nope", { status: 403 }));
+
+    const counted = await countOutcomes(
+      "https://wall.example.com/any",
+      new PageReadHostBreaker(),
+    );
+
+    expect(counted.skipped).toEqual({ httpForbidden: 1 });
+    // The read and its two retries all reached the host.
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not retry a status that is not a wall", async () => {
+    fetchMock.mockResolvedValue(new Response("gone", { status: 404 }));
+
+    const counted = await countOutcomes(
+      "https://dead.example.com/page",
+      new PageReadHostBreaker(),
+    );
+
+    expect(counted.skipped).toEqual({ httpNotFound: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows the navigation a scripted shell's challenge solves to", async () => {
+    const contents = await readShellAfter({
+      method: "GET",
+      url: "https://example.com/verify",
+      cookie: "session=abc",
+    });
+
+    expect(contents[0].content).toContain("twelve and sixteen hours");
+    // The shell, the two preview agents that also got the shell, then the
+    // navigation the solver reported: the cheap asks go first.
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock.mock.calls[3][0].toString()).toBe(
+      "https://example.com/verify",
+    );
+    expect(fetchMock.mock.calls[3][1].headers["Cookie"]).toBe("session=abc");
+    // The solver never gets more than its cap, whatever the deadline had left.
+    expect(solvePageChallengeMock.mock.calls[0][0].waitMs).toBeLessThanOrEqual(
+      4_000,
+    );
+  });
+
+  it("sends the POST a challenge form asks for", async () => {
+    const contents = await readShellAfter({
+      method: "POST",
+      url: "https://example.com/answer",
+      body: "k=v",
+      type: "application/x-www-form-urlencoded",
+    });
+
+    expect(contents).toHaveLength(1);
+    expect(fetchMock.mock.calls[3][1].method).toBe("POST");
+    expect(fetchMock.mock.calls[3][1].body).toBe("k=v");
+    expect(fetchMock.mock.calls[3][1].headers["Content-Type"]).toBe(
+      "application/x-www-form-urlencoded",
+    );
+  });
+
+  it("solves a wall that sits behind a redirect to another host", async () => {
+    // The wall lives on the redirect target: the challenge's relative
+    // navigation resolves there and its cookie belongs to that origin, so
+    // the solver and the same-origin check must work from the URL that
+    // answered, not the one the search found.
+    solvePageChallengeMock.mockResolvedValueOnce({
+      method: "GET",
+      url: "https://www.example.com/verify",
+      cookie: "session=abc",
+    });
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://www.example.com/check" },
+        }),
+      )
+      .mockResolvedValueOnce(shellResponse())
+      .mockResolvedValueOnce(shellResponse())
+      .mockResolvedValueOnce(shellResponse())
+      .mockResolvedValueOnce(respondWithArticle());
+
+    const contents = await fetchPageContents(
+      "cats",
+      ["https://example.com/check"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(contents).toHaveLength(1);
+    expect(solvePageChallengeMock.mock.calls[0][0].url).toBe(
+      "https://www.example.com/check",
+    );
+    expect(fetchMock.mock.calls[4][0].toString()).toBe(
+      "https://www.example.com/verify",
+    );
+  });
+
+  it("never follows a challenge navigation off the site that served it", async () => {
+    solvePageChallengeMock.mockResolvedValueOnce({
+      method: "GET",
+      url: "https://elsewhere.example/steal",
+      cookie: "session=abc",
+    });
+    fetchMock.mockResolvedValue(
+      new Response(scriptedShell, {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const counted = await countOutcomes(
+      "https://example.com/check",
+      new PageReadHostBreaker(),
+    );
+
+    expect(counted.skipped.tooLittleText).toBe(1);
+    const asked = fetchMock.mock.calls.map((call) => call[0].toString());
+    expect(asked).not.toContain("https://elsewhere.example/steal");
+    // The shell, then the two preview agents asking for the shell again.
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("treats a page carrying a bot-check marker as blocked even with a 200", async () => {
+    const markerPage = `<html><body><div id="anubis_version">0</div><p>${"This check proves you are not a robot. ".repeat(
+      8,
+    )}</p></body></html>`;
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(markerPage, {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+      )
+      .mockResolvedValueOnce(respondWithArticle());
+
+    const contents = await fetchPageContents(
+      "cats",
+      ["https://example.com/walled"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(contents[0].content).toContain("twelve and sixteen hours");
+    // The marker page carries no scripts, so the solver is skipped and the
+    // first preview agent asks for the page again.
+    expect(solvePageChallengeMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts a read that only the ladder could get", async () => {
+    const before = getPageReadStats().recoveredAfterBlock;
+    fetchMock
+      .mockResolvedValueOnce(new Response("nope", { status: 403 }))
+      .mockResolvedValueOnce(respondWithArticle());
+
+    await fetchPageContents(
+      "cats",
+      ["https://example.com/recovered"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(getPageReadStats().recoveredAfterBlock - before).toBe(1);
+  });
+
+  it("does not retry a short page that carries no scripts", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("<html><body><p>Accept cookies</p></body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const counted = await countOutcomes(
+      "https://example.com/banner",
+      new PageReadHostBreaker(),
+    );
+
+    expect(counted.skipped.tooLittleText).toBe(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not carry the challenge cookie or POST across an off-origin redirect", async () => {
+    solvePageChallengeMock.mockResolvedValueOnce({
+      method: "POST",
+      url: "https://example.com/answer",
+      body: "k=v",
+      type: "application/x-www-form-urlencoded",
+      cookie: "session=abc",
+    });
+    mockShellThen(
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://other.example/done" },
+      }),
+      respondWithArticle(),
+    );
+
+    const contents = await fetchPageContents(
+      "cats",
+      ["https://example.com/check"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(contents).toHaveLength(1);
+    // The stranger that got the redirect must see neither the challenge
+    // cookie nor the form body, and a 302 answer to a POST is fetched as
+    // a GET, the way a browser fetches it.
+    const stranger = fetchMock.mock.calls[4][1];
+    expect(stranger.method ?? "GET").toBe("GET");
+    expect(stranger.headers["Cookie"]).toBeUndefined();
+    expect(stranger.headers["Content-Type"]).toBeUndefined();
+  });
+
+  /**
+   * Reads the shell with the solver answering `cookie` and the answer
+   * redirecting same-origin with `redirectHeaders`; returns the Cookie
+   * header the hop after the redirect carried.
+   */
+  async function cookieAfterRedirect(
+    cookie: string,
+    redirectHeaders: Headers,
+  ): Promise<string | undefined> {
+    solvePageChallengeMock.mockResolvedValueOnce({
+      method: "GET",
+      url: "https://example.com/answer",
+      cookie,
+    });
+    mockShellThen(
+      new Response(null, { status: 302, headers: redirectHeaders }),
+      respondWithArticle(),
+    );
+
+    const contents = await fetchPageContents(
+      "cats",
+      ["https://example.com/check"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(contents).toHaveLength(1);
+    return fetchMock.mock.calls[4][1].headers["Cookie"];
+  }
+
+  it("carries a same-origin redirect's Set-Cookie into the next hop", async () => {
+    // A challenge that passes with a 302 and a cookie only works if the
+    // cookie rides along to the redirect target.
+    expect(
+      await cookieAfterRedirect(
+        "session=abc",
+        new Headers({ location: "/final", "set-cookie": "pass=1" }),
+      ),
+    ).toBe("session=abc; pass=1");
+  });
+
+  it("strips Set-Cookie attributes and lets a replaced cookie keep its slot", async () => {
+    // A real challenge pass carries attributes (`Path`, `HttpOnly`,
+    // `Max-Age`), which belong to the browser's jar and not to the next
+    // request, and it may replace a cookie the challenge already set: a
+    // server that keeps the first occurrence of a name must still see the
+    // new value.
+    // Two `Set-Cookie` headers, the way a server sends them: the constructor
+    // joins an array value into one header, so they have to be appended.
+    const redirectHeaders = new Headers({ location: "/final" });
+    redirectHeaders.append(
+      "set-cookie",
+      "pass=1; Path=/; HttpOnly; Max-Age=600",
+    );
+    redirectHeaders.append("set-cookie", "session=new; Path=/");
+
+    expect(await cookieAfterRedirect("session=old", redirectHeaders)).toBe(
+      "session=new; pass=1",
+    );
+  });
+
+  it("carries the cookie the challenge response itself set into the solver's navigation", async () => {
+    // A server-set `HttpOnly` cookie never reaches the page's scripts, so
+    // the solver hop carries what the challenge response set alongside
+    // what the scripts computed, the way a browser would.
+    const shellWithCookie = new Response(scriptedShell, {
+      status: 200,
+      headers: {
+        "content-type": "text/html",
+        "set-cookie": "challenge=xyz; Path=/; HttpOnly",
+      },
+    });
+    fetchMock
+      .mockResolvedValueOnce(shellWithCookie)
+      .mockResolvedValueOnce(shellWithCookie)
+      .mockResolvedValueOnce(shellWithCookie)
+      .mockResolvedValueOnce(respondWithArticle());
+    solvePageChallengeMock.mockResolvedValueOnce({
+      method: "GET",
+      url: "https://example.com/verify",
+      cookie: "answer=1",
+    });
+
+    const contents = await fetchPageContents(
+      "cats",
+      ["https://example.com/http-only-check"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(contents).toHaveLength(1);
+    expect(fetchMock.mock.calls[3][1].headers["Cookie"]).toBe(
+      "challenge=xyz; answer=1",
+    );
+  });
+
+  it("keeps the ladder going when a preview agent is handed the challenge page", async () => {
+    // A challenge page explains itself at length, so its text alone would
+    // read as a recovery and stop the ladder before the next agent, which
+    // is the one that gets through.
+    const markerPage = `<html><body><div id="anubis_version">0</div><p>${"This check proves you are not a robot. ".repeat(
+      8,
+    )}</p></body></html>`;
+    fetchMock
+      .mockResolvedValueOnce(new Response("nope", { status: 403 }))
+      .mockResolvedValueOnce(
+        new Response(markerPage, {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+      )
+      .mockResolvedValueOnce(respondWithArticle());
+
+    const contents = await fetchPageContents(
+      "cats",
+      ["https://example.com/second-agent"],
+      new PageReadHostBreaker(),
+    );
+
+    expect(contents).toHaveLength(1);
+    // The refusal, the first agent's challenge page, and the second agent's
+    // article: the ladder did not stop on the challenge page.
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("settles a refusal when a retry's text cannot be extracted", async () => {
+    // The status-refused ladder runs before the read's try block, so an
+    // extraction that throws inside it must read as an unusable retry, not
+    // take the whole request down and leave the host unsettled.
+    fetchMock
+      .mockResolvedValueOnce(new Response("nope", { status: 403 }))
+      .mockResolvedValueOnce(
+        new Response(articlePage, {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(articlePage, {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        }),
+      );
+    htmlToTextConvertMock
+      .mockImplementationOnce(() => {
+        throw new Error("unexpected markup");
+      })
+      .mockImplementationOnce(() => {
+        throw new Error("unexpected markup");
+      });
+
+    expect(
+      (
+        await countOutcomes(
+          "https://example.com/broken-retry",
+          new PageReadHostBreaker(),
+        )
+      ).skipped,
+    ).toEqual({ httpForbidden: 1 });
+  });
+
+  it("drops a marker page the ladder could not get past", async () => {
+    const markerPage = `<html><body><div id="anubis_version">0</div><p>${"This check proves you are not a robot. ".repeat(
+      8,
+    )}</p></body></html>`;
+    fetchMock.mockResolvedValue(
+      new Response(markerPage, {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+
+    const counted = await countOutcomes(
+      "https://example.com/stuck-wall",
+      new PageReadHostBreaker(),
+    );
+
+    // The check's own explanation is over the shell threshold, so without
+    // the drop it would ground an answer.
+    expect(counted.skipped.tooLittleText).toBe(1);
   });
 });
 
