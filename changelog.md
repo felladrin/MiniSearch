@@ -5,6 +5,7 @@ Notable changes, grouped by date, most recent first.
 ## 2026-12-03
 
 - Dictating with the browser's recognizer and then saying nothing no longer shows a red "Dictation stopped: Dictation failed: no-speech" notification. The Dictate button now just returns to idle, the same as when the recognizer stops on its own after a pause.
+- The summary of earlier turns no longer holds the model's reasoning. When a long conversation was folded into a summary by a model that returns its reasoning, the reasoning block was stored with it, and since the summary is capped, the reasoning could push the actual summary out of the prompt. Now only what comes after the reasoning is stored.
 
 ## 2026-12-02
 
