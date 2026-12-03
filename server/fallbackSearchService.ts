@@ -77,7 +77,7 @@ interface KeenableSearchDocument {
 
 type TextualResult = [title: string, content: string, url: string];
 
-type ProviderName = "parallel" | "youcom" | "keenable";
+type ProviderName = "parallel" | "youcom" | "keenable" | "custom";
 
 interface MappedResults {
   results: TextualResult[];
@@ -85,7 +85,7 @@ interface MappedResults {
   pageTexts?: Map<string, string>;
 }
 
-interface FallbackProvider {
+interface McpFallbackProvider {
   name: ProviderName;
   apiKeyVariable: string;
   endpointUrl: (apiKey: string) => string;
@@ -97,6 +97,20 @@ interface FallbackProvider {
   ) => { name: string; arguments: Record<string, unknown> };
   mapResults: (document: object, limit: number) => MappedResults;
 }
+
+/** A provider with a plain HTTP search API instead of an MCP endpoint. */
+interface HttpFallbackProvider {
+  name: ProviderName;
+  apiKeyVariable: string;
+  search: (
+    query: string,
+    limit: number,
+    apiKey: string,
+    signal: AbortSignal,
+  ) => Promise<MappedResults>;
+}
+
+type FallbackProvider = McpFallbackProvider | HttpFallbackProvider;
 
 const PROVIDERS: readonly FallbackProvider[] = [
   {
@@ -158,6 +172,11 @@ const PROVIDERS: readonly FallbackProvider[] = [
     }),
     mapResults: (document, limit) =>
       mapKeenableResults(document as KeenableSearchDocument, limit),
+  },
+  {
+    name: "custom",
+    apiKeyVariable: "SEARCH_FALLBACK_CUSTOM_API_KEY",
+    search: searchWithCustomProvider,
   },
 ];
 
@@ -250,7 +269,12 @@ function readConfiguredProviders(): FallbackProvider[] {
   }
 
   const value = process.env.SEARCH_FALLBACK_PROVIDERS ?? "";
-  if (value.trim() === "") return [...PROVIDERS];
+  // Read before the list so a bad custom setup stops the server even when the
+  // list leaves `custom` out: the variables are set, so they are meant.
+  const custom = readCustomConfiguration();
+  if (value.trim() === "") {
+    return PROVIDERS.filter(({ name }) => name !== "custom" || custom);
+  }
 
   const names = value
     .split(",")
@@ -271,7 +295,118 @@ function readConfiguredProviders(): FallbackProvider[] {
     );
   }
 
+  if (names.includes("custom") && !custom) {
+    throw new Error(
+      `SEARCH_FALLBACK_PROVIDERS lists custom, which needs ${CUSTOM_VARIABLES.url}; set it or leave custom out.`,
+    );
+  }
+
   return PROVIDERS.filter((provider) => names.includes(provider.name));
+}
+
+const CUSTOM_VARIABLES = {
+  url: "SEARCH_FALLBACK_CUSTOM_URL",
+  body: "SEARCH_FALLBACK_CUSTOM_BODY",
+  apiKey: "SEARCH_FALLBACK_CUSTOM_API_KEY",
+  keyHeader: "SEARCH_FALLBACK_CUSTOM_KEY_HEADER",
+  resultsPath: "SEARCH_FALLBACK_CUSTOM_RESULTS_PATH",
+  titleField: "SEARCH_FALLBACK_CUSTOM_TITLE_FIELD",
+  urlField: "SEARCH_FALLBACK_CUSTOM_URL_FIELD",
+  snippetField: "SEARCH_FALLBACK_CUSTOM_SNIPPET_FIELD",
+} as const;
+
+// RFC 9110's token, the only characters a header name may hold.
+const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+const DOTTED_PATH = /^[^.\s[\]]+(?:\.[^.\s[\]]+)*$/;
+// Sample values for the start check: the query holds the characters each
+// kind of escaping has to deal with, so a template that only works for a
+// plain word fails at start instead of on the first real search.
+const SAMPLE_QUERY = 'a "quoted" \\ query & more';
+const SAMPLE_LIMIT = 10;
+
+interface CustomConfiguration {
+  url: string;
+  body: string | null;
+  keyHeader: string | null;
+  resultsPath: string[];
+  titleField: string[];
+  urlField: string[];
+  snippetField: string[];
+}
+
+function readVariable(name: string): string {
+  return (process.env[name] ?? "").trim();
+}
+
+/**
+ * Null when `SEARCH_FALLBACK_CUSTOM_URL` is unset. Throws on any variable the
+ * custom provider cannot work with, naming the variable and never its value,
+ * since the URL or the body may carry a key.
+ */
+function readCustomConfiguration(): CustomConfiguration | null {
+  const url = readVariable(CUSTOM_VARIABLES.url);
+  if (!url) return null;
+
+  const body = readVariable(CUSTOM_VARIABLES.body) || null;
+  if (!url.includes("{query}") && !body?.includes("{query}")) {
+    throw new Error(
+      `${CUSTOM_VARIABLES.url} or ${CUSTOM_VARIABLES.body} has to hold {query}, where the search goes.`,
+    );
+  }
+  const sampleUrl = buildCustomUrl(url, SAMPLE_QUERY, SAMPLE_LIMIT);
+  if (!sampleUrl) {
+    throw new Error(
+      `${CUSTOM_VARIABLES.url} is not an http or https URL once {query} and {limit} are filled in.`,
+    );
+  }
+  // undici refuses such a URL on every request, quoting it whole, query
+  // included, in the error that reaches the log.
+  if (sampleUrl.username || sampleUrl.password) {
+    throw new Error(
+      `${CUSTOM_VARIABLES.url} holds a user name or password; send the key through ${CUSTOM_VARIABLES.apiKey} instead.`,
+    );
+  }
+  if (body !== null) {
+    try {
+      JSON.parse(fillCustomBody(body, SAMPLE_QUERY, SAMPLE_LIMIT));
+    } catch {
+      throw new Error(
+        `${CUSTOM_VARIABLES.body} is not valid JSON once {query} and {limit} are filled in; put {query} inside a JSON string, as in {"q":"{query}"}.`,
+      );
+    }
+  }
+
+  const keyHeader = readVariable(CUSTOM_VARIABLES.keyHeader) || null;
+  if (keyHeader !== null && !HEADER_NAME.test(keyHeader)) {
+    throw new Error(
+      `${CUSTOM_VARIABLES.keyHeader} is not a valid header name.`,
+    );
+  }
+  if (keyHeader !== null && !readVariable(CUSTOM_VARIABLES.apiKey)) {
+    throw new Error(
+      `${CUSTOM_VARIABLES.keyHeader} is set, but ${CUSTOM_VARIABLES.apiKey} is empty; set the key or unset the header name.`,
+    );
+  }
+
+  const readPathVariable = (variable: string): string[] => {
+    const path = readVariable(variable);
+    if (!DOTTED_PATH.test(path)) {
+      throw new Error(
+        `${variable} has to be a dotted path to a field of the reply, such as data.results.`,
+      );
+    }
+    return path.split(".");
+  };
+
+  return {
+    url,
+    body,
+    keyHeader,
+    resultsPath: readPathVariable(CUSTOM_VARIABLES.resultsPath),
+    titleField: readPathVariable(CUSTOM_VARIABLES.titleField),
+    urlField: readPathVariable(CUSTOM_VARIABLES.urlField),
+    snippetField: readPathVariable(CUSTOM_VARIABLES.snippetField),
+  };
 }
 
 /**
@@ -457,6 +592,9 @@ async function searchWithProvider(
   signal: AbortSignal,
 ): Promise<MappedResults> {
   const apiKey = (process.env[provider.apiKeyVariable] ?? "").trim();
+  if ("search" in provider) {
+    return provider.search(query, limit, apiKey, signal);
+  }
   const endpointUrl = provider.endpointUrl(apiKey);
 
   const headers: Record<string, string> = {
@@ -548,6 +686,131 @@ async function searchWithProvider(
 }
 
 /**
+ * Fills in one placeholder pass, so a query that holds the text `{limit}`
+ * stays as it was typed.
+ */
+function fillTemplate(template: string, query: string, limit: number): string {
+  return template.replace(/\{(query|limit)\}/g, (_, name: string) =>
+    name === "query" ? query : String(limit),
+  );
+}
+
+function buildCustomUrl(
+  template: string,
+  query: string,
+  limit: number,
+): URL | null {
+  const filled = fillTemplate(template, encodeURIComponent(query), limit);
+  if (!URL.canParse(filled)) return null;
+  const url = new URL(filled);
+  return url.protocol === "http:" || url.protocol === "https:" ? url : null;
+}
+
+/** The query goes inside a JSON string the template already opened. */
+function fillCustomBody(template: string, query: string, limit: number) {
+  return fillTemplate(template, JSON.stringify(query).slice(1, -1), limit);
+}
+
+/**
+ * One request to the URL the operator set: a GET, or a POST when a body is
+ * set. Neither the URL nor the reply reaches an error message, since the URL
+ * holds the query and may hold a key.
+ */
+async function searchWithCustomProvider(
+  query: string,
+  limit: number,
+  apiKey: string,
+  signal: AbortSignal,
+): Promise<MappedResults> {
+  const configuration = readCustomConfiguration();
+  if (!configuration) {
+    throw new Error(`${CUSTOM_VARIABLES.url} is not set`);
+  }
+  const url = buildCustomUrl(configuration.url, query, limit);
+  if (!url) {
+    throw new Error(
+      `${CUSTOM_VARIABLES.url} did not make a valid URL for this query`,
+    );
+  }
+
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (apiKey) {
+    if (configuration.keyHeader) headers[configuration.keyHeader] = apiKey;
+    else headers.Authorization = `Bearer ${apiKey}`;
+  }
+  if (configuration.body !== null) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: configuration.body === null ? "GET" : "POST",
+      headers,
+      ...(configuration.body === null
+        ? {}
+        : { body: fillCustomBody(configuration.body, query, limit) }),
+      // A redirect would carry the query, and a key under a custom header,
+      // to an origin the upstream picked rather than the operator.
+      redirect: "error",
+      signal,
+    });
+  } catch (error) {
+    // The HTTP client can quote the URL, which holds the query, in its error.
+    if (signal.aborted) throw error;
+    throw new Error("The fallback search request could not be sent");
+  }
+  await rejectIfRateLimited(response);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(
+      `The fallback search request failed with status ${response.status}`,
+    );
+  }
+
+  const document = parseJsonReply(await response.text());
+  const entries = readPath(document, configuration.resultsPath);
+  if (!Array.isArray(entries)) {
+    throw new Error(
+      `The fallback search endpoint returned a reply without an array at ${configuration.resultsPath.join(".")} (${CUSTOM_VARIABLES.resultsPath})`,
+    );
+  }
+
+  const results = mapEntries(
+    entries.map((entry: unknown) => ({
+      url: readPath(entry, configuration.urlField) as string | undefined,
+      title: readPath(entry, configuration.titleField) as string | undefined,
+      snippet: readPath(entry, configuration.snippetField),
+    })),
+    limit,
+    ({ snippet }) =>
+      typeof snippet === "string"
+        ? truncateSnippet(snippet.replace(/\s+/g, " ").trim())
+        : "",
+  );
+  return { results };
+}
+
+/**
+ * Follows own properties only: the reply is JSON data, and a field it does not
+ * have is missing, not whatever the object prototype holds under that name.
+ */
+function readPath(value: unknown, path: string[]): unknown {
+  let current = value;
+  for (const key of path) {
+    if (
+      !current ||
+      typeof current !== "object" ||
+      !Object.hasOwn(current, key)
+    ) {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[key];
+  }
+  return current;
+}
+
+/**
  * Reads the JSON-RPC reply to `requestId`. The endpoint answers either one
  * JSON message or an SSE stream of them, and which of them belongs to this
  * request is decided by the id, not by position: the stream can carry
@@ -608,9 +871,14 @@ async function readSearchDocument<SearchDocument>(
 }
 
 function parseJsonBody(body: string): JsonRpcMessage[] {
-  let parsed: unknown;
+  const parsed = parseJsonReply(body);
+  if (Array.isArray(parsed)) return parsed as JsonRpcMessage[];
+  return [parsed as JsonRpcMessage];
+}
+
+function parseJsonReply(body: string): unknown {
   try {
-    parsed = JSON.parse(body);
+    return JSON.parse(body);
   } catch {
     // A raw SyntaxError quotes the offending snippet, which would carry the
     // upstream response into the thrown error and from there into the log.
@@ -618,9 +886,6 @@ function parseJsonBody(body: string): JsonRpcMessage[] {
       "The fallback search endpoint sent a reply that is not JSON",
     );
   }
-
-  if (Array.isArray(parsed)) return parsed as JsonRpcMessage[];
-  return [parsed as JsonRpcMessage];
 }
 
 /**

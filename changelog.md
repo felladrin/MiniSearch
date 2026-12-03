@@ -4,6 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-12-03
 
+- The search fallback can now use any search API you choose, through a new `custom` provider set up only with environment variables: the request URL (or a JSON body for a `POST`), the key and the header it goes in, and the paths to the results and their title, URL and snippet in the JSON reply. It joins the cascade when `SEARCH_FALLBACK_CUSTOM_URL` is set, with the same 429 pause and `/status` counters as the built-in providers, and a setup it cannot work with stops the server at start. See the Custom Provider section of `docs/configuration.md`.
 - Plain-text pages that ground an AI answer, such as RFCs, raw READMEs and `.txt` files, are now read as text. They used to go through the HTML converter, which dropped everything written in angle brackets (`<stdio.h>`, `<field-name>`) as if it were a tag and ran all paragraphs together, so the passages picked for the answer were cut at arbitrary points.
 - Dictating with the browser's recognizer and then saying nothing no longer shows a red "Dictation stopped: Dictation failed: no-speech" notification. The Dictate button now just returns to idle, the same as when the recognizer stops on its own after a pause.
 - A follow-up search no longer carries a stray day number. When the question had a relative date ("last month") and the model's query held a full date such as "2025-10-05", only the year and month were dropped, so "-05" was searched, which search engines read as an exclusion. Now the whole date is dropped.

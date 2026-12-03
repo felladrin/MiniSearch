@@ -121,6 +121,14 @@ const FALLBACK_VARIABLES = [
   "SEARCH_FALLBACK_KEENABLE_API_KEY",
   "SEARCH_FALLBACK_PROVIDER",
   "SEARCH_FALLBACK_API_KEY",
+  "SEARCH_FALLBACK_CUSTOM_URL",
+  "SEARCH_FALLBACK_CUSTOM_BODY",
+  "SEARCH_FALLBACK_CUSTOM_API_KEY",
+  "SEARCH_FALLBACK_CUSTOM_KEY_HEADER",
+  "SEARCH_FALLBACK_CUSTOM_RESULTS_PATH",
+  "SEARCH_FALLBACK_CUSTOM_TITLE_FIELD",
+  "SEARCH_FALLBACK_CUSTOM_URL_FIELD",
+  "SEARCH_FALLBACK_CUSTOM_SNIPPET_FIELD",
 ] as const;
 const originalVariables = Object.fromEntries(
   FALLBACK_VARIABLES.map((name) => [name, process.env[name]]),
@@ -1324,7 +1332,7 @@ describe("configuration", () => {
     listProviders("parallel, Bing");
 
     expect(() => assertSearchFallbackConfiguration()).toThrow(
-      "SEARCH_FALLBACK_PROVIDERS has unknown provider names: bing; valid names: parallel, youcom, keenable.",
+      "SEARCH_FALLBACK_PROVIDERS has unknown provider names: bing; valid names: parallel, youcom, keenable, custom.",
     );
     await expect(
       fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
@@ -1866,6 +1874,7 @@ describe("getFallbackProviderStats", () => {
       parallel: zero,
       youcom: zero,
       keenable: zero,
+      custom: zero,
     });
   });
 });
@@ -1963,5 +1972,322 @@ describe("Keenable", () => {
     await expect(
       fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
     ).rejects.toThrow("without a results array");
+  });
+});
+
+describe("the custom provider", () => {
+  const CUSTOM_URL = "https://search.example.org/api";
+
+  /** Sets a working GET setup, which each test then changes. */
+  function configureCustom(overrides: Record<string, string> = {}) {
+    process.env.SEARCH_FALLBACK_PROVIDERS = "custom";
+    const variables: Record<string, string> = {
+      SEARCH_FALLBACK_CUSTOM_URL: `${CUSTOM_URL}?q={query}&num={limit}`,
+      SEARCH_FALLBACK_CUSTOM_RESULTS_PATH: "data.sources",
+      SEARCH_FALLBACK_CUSTOM_TITLE_FIELD: "title",
+      SEARCH_FALLBACK_CUSTOM_URL_FIELD: "link.href",
+      SEARCH_FALLBACK_CUSTOM_SNIPPET_FIELD: "snippet",
+      ...overrides,
+    };
+    for (const [name, value] of Object.entries(variables)) {
+      process.env[name] = value;
+    }
+  }
+
+  function replyWith(sources: unknown[]) {
+    fetchMock.mockResolvedValueOnce(
+      createMockResponse(JSON.stringify({ data: { sources } }), {
+        contentType: "application/json",
+      }),
+    );
+  }
+
+  const source = (index: number, snippet: unknown = DESCRIPTION) => ({
+    title: `Result ${index}`,
+    link: { href: `https://example.com/${index}` },
+    snippet,
+  });
+
+  it("sends a GET with the query URL-encoded and the limit filled in", async () => {
+    configureCustom();
+    replyWith([source(1)]);
+
+    const results = await fetchFallbackTextResults(QUERY, 7, FULL_BUDGET_MS);
+
+    expect(results).toEqual([
+      ["Result 1", DESCRIPTION, "https://example.com/1"],
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(requestUrls()).toEqual([
+      `${CUSTOM_URL}?q=${encodeURIComponent(QUERY)}&num=7`,
+    ]);
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init?.method).toBe("GET");
+    expect(init?.body).toBeUndefined();
+    expect(init?.redirect).toBe("error");
+    expect(requestHeaders(0)).toEqual({ Accept: "application/json" });
+  });
+
+  it("encodes a query that holds URL syntax, and leaves a literal {limit} in it alone", async () => {
+    configureCustom();
+    replyWith([]);
+
+    await fetchFallbackTextResults("a&b=c #{limit}", 10, FULL_BUDGET_MS);
+
+    expect(requestUrls()).toEqual([
+      `${CUSTOM_URL}?q=a%26b%3Dc%20%23%7Blimit%7D&num=10`,
+    ]);
+  });
+
+  it("sends a POST with the query escaped inside the body's JSON string", async () => {
+    configureCustom({
+      SEARCH_FALLBACK_CUSTOM_URL: CUSTOM_URL,
+      SEARCH_FALLBACK_CUSTOM_BODY: '{"q":"{query}","count":{limit}}',
+    });
+    replyWith([source(1)]);
+    const query = 'say "hi" \\ {limit}\nbye';
+
+    await fetchFallbackTextResults(query, 5, FULL_BUDGET_MS);
+
+    const [requestUrl, init] = fetchMock.mock.calls[0];
+    expect(String(requestUrl)).toBe(CUSTOM_URL);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ q: query, count: 5 });
+    expect(requestHeaders(0)["Content-Type"]).toBe("application/json");
+  });
+
+  it("sends the key as a Bearer token, or under the header it names", async () => {
+    configureCustom({ SEARCH_FALLBACK_CUSTOM_API_KEY: "custom-test-value" });
+    replyWith([]);
+    await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+    expect(requestHeaders(0).Authorization).toBe("Bearer custom-test-value");
+
+    process.env.SEARCH_FALLBACK_CUSTOM_KEY_HEADER = "X-API-Key";
+    replyWith([]);
+    await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+    expect(requestHeaders(1)["X-API-Key"]).toBe("custom-test-value");
+    expect(requestHeaders(1).Authorization).toBeUndefined();
+  });
+
+  it("skips an entry that is not an object or misses a field", async () => {
+    configureCustom();
+    replyWith([
+      "not an object",
+      { ...source(1), title: undefined },
+      { ...source(2), link: "https://example.com/2" },
+      source(3, ""),
+      source(4, 42),
+      source(5, `  ${LONG_EXCERPT}\n`),
+      source(5),
+      source(6),
+    ]);
+
+    const results = await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+
+    expect(results.map(([, , url]) => url)).toEqual([
+      "https://example.com/5",
+      "https://example.com/6",
+    ]);
+    expectWordBoundaryCut(LONG_EXCERPT, results[0][1]);
+  });
+
+  it("applies the limit", async () => {
+    configureCustom();
+    replyWith([source(1), source(2), source(3)]);
+
+    const results = await fetchFallbackTextResults(QUERY, 2, FULL_BUDGET_MS);
+
+    expect(results).toHaveLength(2);
+  });
+
+  it("fails, rather than answering empty, when the results path holds no array", async () => {
+    configureCustom();
+    fetchMock.mockResolvedValueOnce(
+      createMockResponse(JSON.stringify({ data: { sources: {} } })),
+    );
+
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow("without an array at data.sources");
+    expect(getFallbackProviderStats().custom).toMatchObject({
+      failed: 1,
+      empty: 0,
+    });
+  });
+
+  it("fails with a fixed message on a reply that is not JSON or not 2xx", async () => {
+    configureCustom();
+    fetchMock.mockResolvedValueOnce(createMockResponse("PRIVATE <html>"));
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow("sent a reply that is not JSON");
+
+    const cancel = vi.fn(async () => undefined);
+    fetchMock.mockResolvedValueOnce(
+      createMockResponse("PRIVATE", { status: 403, unreadBody: { cancel } }),
+    );
+    const error = await rejectionOfSearch();
+    expect(String(error)).toContain("failed with status 403");
+    expect(String(error)).not.toContain("PRIVATE");
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("pauses after a 429 like the other providers", async () => {
+    configureCustom();
+    fetchMock.mockResolvedValueOnce(rateLimited({ "retry-after": "120" }));
+
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow("status 429");
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow("No fallback search provider could be tried");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getFallbackProviderStats().custom).toMatchObject({
+      rateLimited: 1,
+      skippedWhilePaused: 1,
+    });
+  });
+
+  it("joins the default list only when its URL is set", async () => {
+    queueAllKeylessProviders();
+    await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+    expect(getFallbackProviderStats().custom).toMatchObject({
+      served: 0,
+      empty: 0,
+      failed: 0,
+    });
+
+    fetchMock.mockReset();
+    configureCustom();
+    queueAllKeylessProviders();
+    replyWith([]);
+    await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+    expect(requestedUrls().some((url) => url.startsWith(CUSTOM_URL))).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    [
+      "listed without a URL",
+      { SEARCH_FALLBACK_CUSTOM_URL: "" },
+      "SEARCH_FALLBACK_PROVIDERS lists custom, which needs SEARCH_FALLBACK_CUSTOM_URL",
+    ],
+    [
+      "a URL and no body without {query}",
+      { SEARCH_FALLBACK_CUSTOM_URL: `${CUSTOM_URL}?q=fixed` },
+      "has to hold {query}",
+    ],
+    [
+      "a URL that is not http or https",
+      { SEARCH_FALLBACK_CUSTOM_URL: "ftp://search.example.org/?q={query}" },
+      "is not an http or https URL",
+    ],
+    [
+      "a body with {query} outside a JSON string",
+      {
+        SEARCH_FALLBACK_CUSTOM_URL: CUSTOM_URL,
+        SEARCH_FALLBACK_CUSTOM_BODY: '{"q":{query}}',
+      },
+      "SEARCH_FALLBACK_CUSTOM_BODY is not valid JSON",
+    ],
+    [
+      "a missing results path",
+      { SEARCH_FALLBACK_CUSTOM_RESULTS_PATH: "" },
+      "SEARCH_FALLBACK_CUSTOM_RESULTS_PATH has to be a dotted path",
+    ],
+    [
+      "a field path with an empty segment",
+      { SEARCH_FALLBACK_CUSTOM_SNIPPET_FIELD: "a..b" },
+      "SEARCH_FALLBACK_CUSTOM_SNIPPET_FIELD has to be a dotted path",
+    ],
+    [
+      "a field path with a bracket index",
+      { SEARCH_FALLBACK_CUSTOM_RESULTS_PATH: "data[0]" },
+      "SEARCH_FALLBACK_CUSTOM_RESULTS_PATH has to be a dotted path",
+    ],
+    [
+      "a key header that is not a header name",
+      {
+        SEARCH_FALLBACK_CUSTOM_API_KEY: "custom-test-value",
+        SEARCH_FALLBACK_CUSTOM_KEY_HEADER: "X API Key",
+      },
+      "is not a valid header name",
+    ],
+    [
+      "a key header without a key",
+      { SEARCH_FALLBACK_CUSTOM_KEY_HEADER: "X-API-Key" },
+      "SEARCH_FALLBACK_CUSTOM_API_KEY is empty",
+    ],
+  ])("stops the server at start on %s", async (_, overrides, message) => {
+    configureCustom(overrides);
+
+    expect(() => assertSearchFallbackConfiguration()).toThrow(message);
+    await expect(
+      fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+    ).rejects.toThrow(message);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("checks a set URL even when the list leaves custom out", () => {
+    configureCustom({ SEARCH_FALLBACK_CUSTOM_RESULTS_PATH: "" });
+    process.env.SEARCH_FALLBACK_PROVIDERS = "parallel";
+
+    expect(() => assertSearchFallbackConfiguration()).toThrow(
+      "SEARCH_FALLBACK_CUSTOM_RESULTS_PATH",
+    );
+  });
+
+  it("refuses a URL with a user name or password, naming the variable and not its value", () => {
+    configureCustom({
+      SEARCH_FALLBACK_CUSTOM_URL:
+        "https://user:secret-in-url@search.example.org/?q={query}",
+    });
+
+    const error = (() => {
+      try {
+        assertSearchFallbackConfiguration();
+      } catch (thrown) {
+        return String(thrown);
+      }
+    })();
+    expect(error).toContain(
+      "SEARCH_FALLBACK_CUSTOM_URL holds a user name or password",
+    );
+    expect(error).not.toContain("secret-in-url");
+  });
+
+  it("never writes the query, the key, the URL or the reply to the log", async () => {
+    const capture = startLogCapture();
+    try {
+      configureCustom({
+        SEARCH_FALLBACK_CUSTOM_URL: `${CUSTOM_URL}?token=secret-in-url&q={query}`,
+        SEARCH_FALLBACK_CUSTOM_API_KEY: "custom-test-value",
+      });
+      replyWith([{ ...source(1), title: "PRIVATE RESPONSE TITLE" }]);
+      await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
+      fetchMock.mockRejectedValueOnce(
+        new TypeError(`cannot fetch ${String(fetchMock.mock.calls[0][0])}`),
+      );
+      await expect(
+        fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),
+      ).rejects.toThrow();
+
+      const output = capture.lines.join("\n");
+      for (const form of [
+        QUERY,
+        encodeURIComponent(QUERY),
+        "secret-in-url",
+        "custom-test-value",
+        "PRIVATE RESPONSE TITLE",
+      ]) {
+        expect(output).not.toContain(form);
+      }
+      expect(capture.lines.length).toBeGreaterThan(0);
+    } finally {
+      capture.stop();
+    }
   });
 });
