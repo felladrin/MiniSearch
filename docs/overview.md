@@ -317,6 +317,7 @@ is counted at all (see `docs/page-content.md`):
 | `servedFromSearchExcerpts` | number | Nothing; pages whose text came with the fallback search's results, so no read was made. Outside `requested`                                                      |
 | `averageReadMs`            | number | `REQUEST_TIMEOUT_MS`, including the reads that hit it                                                                                                            |
 | `bodiesTruncated`          | number | `MAX_RESPONSE_BYTES`                                                                                                                                             |
+| `recoveredAfterBlock`      | number | The bot-check ladder: reads whose first attempt a wall turned away and whose retry (challenge solver or link-preview user agent) got the page anyway             |
 | `excerptKeptRate`          | number | `MAX_PAGE_CHARS` and the 0.9 dedup threshold, as the share of pooled passages that survive                                                                       |
 | `circuitOpens`             | number | `failureThreshold` on the page-read host breaker: how often a host was boxed, summed over every host, since no host is named                                     |
 | `skipped.blocked`          | number | The SSRF guard, and how often callers aim at private space                                                                                                       |

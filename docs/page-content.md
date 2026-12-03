@@ -231,22 +231,24 @@ anything.
 
 ## Budgets and Limits
 
-| Limit                                 | Value                                                                   | Where                                                             |
-| ------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Pages read per search                 | 6                                                                       | `searchResultsToConsider`, mirrored by `MAX_URLS` in the endpoint |
-| Per-page deadline, redirects included | 6 s                                                                     | `REQUEST_TIMEOUT_MS`                                              |
-| Redirects followed                    | 3, each re-validated                                                    | `MAX_REDIRECTS`                                                   |
-| Refusals before a host is skipped     | 3 in a row                                                              | `failureThreshold` in `server/pageReadHostBreaker.ts`             |
-| How long a skipped host stays skipped | 5 minutes, then one probe read                                          | `resetTimeout` in `server/pageReadHostBreaker.ts`                 |
-| Body read per page                    | 1.5 MB                                                                  | `MAX_RESPONSE_BYTES`                                              |
-| Excerpt cap per URL                   | 6,000 characters                                                        | `MAX_PAGE_CHARS`, `selectPassagesAcrossPages`                     |
-| Global excerpt budget                 | `MAX_PAGE_CHARS × pages`                                                | `fetchPageContents`                                               |
-| Near-duplicate threshold              | 0.9 Jaccard                                                             | `JACCARD_THRESHOLD`                                               |
-| Minimum usable text                   | 200 characters                                                          | `MIN_USEFUL_CHARS`                                                |
-| Passage size                          | 180-1,200 characters                                                    | `MIN_PASSAGE_CHARS`, `MAX_PASSAGE_CHARS`                          |
-| Excerpt share of the context          | 35%                                                                     | `pageContentTokenBudgetRatio`                                     |
-| Context assumed                       | `openAiContextLength` on the OpenAI-compatible backend, 4,096 elsewhere | `getPageContentTokenBudget`                                       |
-| Whole-request timeout (client)        | 20 s                                                                    | `REQUEST_TIMEOUT` in `client/modules/pageContent.ts`              |
+| Limit                                 | Value                                                                    | Where                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Pages read per search                 | 6                                                                        | `searchResultsToConsider`, mirrored by `MAX_URLS` in the endpoint        |
+| Per-page deadline, redirects included | 6 s                                                                      | `REQUEST_TIMEOUT_MS`                                                     |
+| Redirects followed                    | 3, each re-validated                                                     | `MAX_REDIRECTS`                                                          |
+| Refusals before a host is skipped     | 3 in a row                                                               | `failureThreshold` in `server/pageReadHostBreaker.ts`                    |
+| How long a skipped host stays skipped | 5 minutes, then one probe read                                           | `resetTimeout` in `server/pageReadHostBreaker.ts`                        |
+| Body read per page                    | 1.5 MB                                                                   | `MAX_RESPONSE_BYTES`                                                     |
+| Challenge solver wait                 | 4 s, and only when the deadline can still fit it plus 1.5 s of follow-up | `CHALLENGE_MAX_MS`, `CHALLENGE_MIN_MS`, `CHALLENGE_FOLLOW_UP_RESERVE_MS` |
+| Link-preview retries per blocked read | 2                                                                        | `LINK_PREVIEW_USER_AGENTS`                                               |
+| Excerpt cap per URL                   | 6,000 characters                                                         | `MAX_PAGE_CHARS`, `selectPassagesAcrossPages`                            |
+| Global excerpt budget                 | `MAX_PAGE_CHARS × pages`                                                 | `fetchPageContents`                                                      |
+| Near-duplicate threshold              | 0.9 Jaccard                                                              | `JACCARD_THRESHOLD`                                                      |
+| Minimum usable text                   | 200 characters                                                           | `MIN_USEFUL_CHARS`                                                       |
+| Passage size                          | 180-1,200 characters                                                     | `MIN_PASSAGE_CHARS`, `MAX_PASSAGE_CHARS`                                 |
+| Excerpt share of the context          | 35%                                                                      | `pageContentTokenBudgetRatio`                                            |
+| Context assumed                       | `openAiContextLength` on the OpenAI-compatible backend, 4,096 elsewhere  | `getPageContentTokenBudget`                                              |
+| Whole-request timeout (client)        | 20 s                                                                     | `REQUEST_TIMEOUT` in `client/modules/pageContent.ts`                     |
 
 The token budget is shared across pages, served shortest-first: a page that
 needs less than its share leaves the rest to the others, and only pages that
@@ -261,12 +263,17 @@ they did on snippets alone (see `docs/conversation-memory.md`).
 The setting stays reachable because reading a page changes who learns about a
 search. Snippet-only answers are seen by SearXNG and its upstream engines.
 Reading a page adds one request from the instance to each site behind the top
-results, which tells those sites their page was fetched. The request comes from
+results, which tells those sites their page was fetched. A page behind a bot
+wall costs that site up to four requests, plus redirects, instead of one: the
+read, the two link-preview asks and the challenge solver's navigation it
+earns (see Blocked Pages). The request comes from
 the instance, never from the browser, so it carries no user cookies and no
 client IP; it identifies itself as MiniSearch. It sends `Accept-Language: *`
 rather than a preference, which asks for no particular edition of a page and
 leaks nothing about the reader; the cost is that a site picks the edition
-itself, usually by the instance's own address.
+itself, usually by the instance's own address. The blocked-page retries are
+the one exception to that identification: they ask as Slack's and Facebook/X's
+link-preview agents, which is what makes the walls let them through.
 
 That trade is made on the user's behalf, not behind their back: the switch is
 in the same panel that turns AI responses on, and turning it off is all it
@@ -355,6 +362,82 @@ third is as sure as the fifth. Five minutes rather than one, because at that
 instance's traffic the same host comes back minutes apart, within one user's
 run of searches, and a one-minute box would usually have expired by then.
 
+## Blocked Pages
+
+A wall in front of a page is not the page being gone. `server/pageBotChecks.ts`
+and `server/pageChallengeSolver.ts` recognize the walls and work around them,
+so a bot-protected result can still ground an answer: a browser-free reader
+that runs the check's own JavaScript gets pages a plain HTTP client never
+sees.
+
+A read is treated as blocked when the host answers with a wall status (202,
+401, 403, 405 or 429; 202 and 405 are AWS WAF's challenge and CAPTCHA, and a
+202 is a refusal even though `response.ok` calls it a success), when a 200
+page carries a known challenge marker (Anubis, Akamai), or when a scripted
+page yields less text than `MIN_USEFUL_CHARS`, which is the shell a
+JavaScript check leaves behind. The recovery ladder runs inside the same 6 s
+deadline the first attempt already spent from, so a walled page cannot make a
+search wait longer than an unresponsive one, and it asks the cheap way first:
+
+1. Each link-preview user agent (Slack's, then Facebook/X's) asks for the
+   original URL again. A site usually renders for these, because a blocked
+   link preview costs it the clicks its own links bring. This is two plain
+   requests, and it is what a wall that only screens the user agent needs.
+2. If that fails and a scripted page came back, the page is run offline in a
+   child process: `pageChallengeSolver.mjs` loads the page in happy-dom, with
+   every request after the page load answered 204, and reports the first
+   navigation the page's own scripts trigger: the method, URL, body and
+   cookies. If that navigation stays on the site that served the shell, the
+   server makes that request for real, carrying the cookies the scripts
+   computed and the ones the challenge response itself set (`HttpOnly`
+   included, which the scripts never see), and a same-origin redirect's
+   `Set-Cookie` rides along to its target the way a browser carries it. This
+   is how a check that computes its answer in the page's own JavaScript is
+   passed without a browser: the page
+   does its own work, offline, in a sandbox. It is the expensive half, a
+   whole Node process of page JavaScript, so it goes last, gets only what the
+   deadline has left, and at most two of them run at a time.
+
+The solver half needs a page to run: a wall that answers by status never
+served one, so those reads get the user-agent asks alone. The first attempt
+that yields `MIN_USEFUL_CHARS` or more wins. A wider net
+would treat any scripted page under, say, 1,000 characters with fewer than 10
+links as suspect too; MiniSearch reads search results rather than a benchmark
+of bot-walled pages, where that band is mostly short real pages, so the line
+stays at the shell threshold the reader already uses. A page that carries a
+challenge marker is dropped rather than read when the ladder cannot get past
+it: its text is the explanation of the check, and grounding an answer on "you
+are seeing this because..." is worse than grounding on nothing.
+
+What the solver solves is a check that computes its answer in the page's own
+inline scripts. A check that moved its work to an external script or a Web
+Worker, like Anubis's proof of work and Akamai's frame challenge, is
+recognized but not solved: the solver loads no script from the network and
+has no Worker to hand over, so against those the page either gets through on
+a preview agent's ask or is dropped, and never grounds an answer on the
+check's own text.
+
+The retries are part of the read they recover, not reads of their own: they
+run under the admission the first attempt won, and the host's circuit is
+settled once per read, with the outcome the read ended up with. A read a wall
+refused and the ladder recovered counts as a read that worked, and a host is
+boxed for refusing three reads, not for refusing three attempts within one.
+
+The solver runs the page's scripts as untrusted code. The child process gets
+an empty environment, a heap cap, a hard kill after its wait, and Node's
+permission model: no filesystem outside the module tree, no child processes,
+no workers, no native addons. It also runs with `eval` and the `Function`
+constructor disabled and the intrinsics frozen, which is happy-dom's own
+recommendation for untrusted page scripts and closes the known escapes out of
+happy-dom's VM. The permission model does not gate network access on Node 22
+to 24, so the solver script also stubs the socket transports and the global
+`fetch` before happy-dom loads: the TCP, TLS and UDP transports and `fetch`
+are simply gone for a page script, escaped or not; what is left is DNS, which
+can name a host but carries nothing to one. The interceptor inside answers
+the page's own requests. The follow-up request is made by the server only
+after re-validating it: same origin, and the full `resolvePublicUrl` check
+again.
+
 ## What Gets Recorded
 
 Nothing that says what anyone searched for. Reading pages is the part of
@@ -388,6 +471,7 @@ this limit set where it should be", not "who read what":
 | `skipped.skippedByBreaker` | How many reads the host breaker saved, which is what its five-minute window is worth                                                                                            |
 | `circuitOpens`             | How often a host was boxed, across every host: thirty skips can be one host boxed for a window or thirty hosts boxed once, and those move the threshold in different directions |
 | `bodiesTruncated`          | Is the 1.5 MB body cap biting                                                                                                                                                   |
+| `recoveredAfterBlock`      | Is the blocked-page ladder earning its extra requests: reads a wall turned away and the retries got anyway                                                                      |
 | `excerptKeptRate`          | How much of a page the per-URL cap and dedup keep                                                                                                                               |
 
 A counter can only be read in aggregate, so a single search cannot be recovered
@@ -410,7 +494,8 @@ grounded on before:
 | Host resolves privately, or the scheme is not HTTP                                 | That page is skipped, no request is made (`blocked`)                                                                                              |
 | Page times out or redirects fail                                                   | That page is skipped (`timedOut`, `redirectLimit`, `failed`)                                                                                      |
 | Page is not an HTML/PDF document                                                   | That page is skipped (`notADocument`)                                                                                                             |
-| Bot wall, rate limit, or auth required (401, 403, 429)                             | That page is skipped (`httpForbidden`)                                                                                                            |
+| Bot wall, rate limit, or auth required (202, 401, 403, 405, 429)                   | The link-preview agents retry inside the read; if none gets through the page is skipped (`httpForbidden`)                                         |
+| JavaScript bot check (Anubis, Akamai, AWS WAF, a scripted shell)                   | The challenge solver and the link-preview agents retry inside the read; if none gets through the page is skipped on its own outcome               |
 | Dead link (404, 410)                                                               | That page is skipped (`httpNotFound`)                                                                                                             |
 | Other HTTP error (5xx, other non-ok status)                                        | That page is skipped (`httpOtherError`)                                                                                                           |
 | Host refused the last three reads                                                  | That page is skipped without a request for five minutes, then one read probes the host (`skippedByBreaker`)                                       |

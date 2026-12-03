@@ -64,6 +64,12 @@ let bodiesTruncated = 0;
 let totalPassagesKept = 0;
 let totalPassagesAvailable = 0;
 
+// Reads whose first attempt a bot wall turned away and whose recovery in
+// `recoverBlockedRead` got the page anyway: what the challenge solver and
+// the link-preview user agents are worth, against the extra requests they
+// cost on pages they cannot recover.
+let recoveredAfterBlock = 0;
+
 /**
  * Records one finished page read. `durationMs` covers the redirect hops too,
  * so it stays comparable with the timeout it is there to tune.
@@ -92,6 +98,10 @@ export function recordPageServedFromSearchExcerpts(): void {
   servedFromSearchExcerpts++;
 }
 
+export function recordPageRecoveredAfterBlock(): void {
+  recoveredAfterBlock++;
+}
+
 /** One `/page-content` request, and whether any of its pages yielded text. */
 export function recordGroundingOutcome(hadContent: boolean): void {
   groundingRequests++;
@@ -116,6 +126,7 @@ export function getPageReadStats() {
     servedFromSearchExcerpts,
     averageReadMs: Math.round(totalReadMs / requested || 0),
     bodiesTruncated,
+    recoveredAfterBlock,
     // A ratio rather than a count of pages that overflowed: an article almost
     // always has more passages than the budget takes, so counting the pages
     // that overflowed reads ~100% whatever the budget is set to and settles

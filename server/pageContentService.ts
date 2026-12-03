@@ -3,12 +3,20 @@ import { PDFParse } from "pdf-parse";
 import { scorePassages } from "./biEncoderService.ts";
 import { OUTBOUND_USER_AGENT } from "./outboundUserAgent.ts";
 import {
+  hasBotCheckMarkers,
+  isScripted,
+  LINK_PREVIEW_USER_AGENTS,
+  REFUSAL_STATUSES,
+} from "./pageBotChecks.ts";
+import { solvePageChallenge } from "./pageChallengeSolver.ts";
+import {
   type PageReadHostBreaker,
   pageReadHostBreaker,
 } from "./pageReadHostBreaker.ts";
 import {
   type PageReadOutcome,
   recordPageRead,
+  recordPageRecoveredAfterBlock,
   recordPageServedFromSearchExcerpts,
 } from "./pageReadsSinceLastRestart.ts";
 import { recallSearchExcerpts } from "./searchExcerptStore.ts";
@@ -22,6 +30,12 @@ const MAX_RESPONSE_BYTES = 1_500_000;
 const MAX_PAGE_CHARS = 6000;
 /** Below this, a page yielded a cookie wall or an empty shell, not an article. */
 const MIN_USEFUL_CHARS = 200;
+/** The offline challenge solver waits at most this long for a navigation. */
+const CHALLENGE_MAX_MS = 4_000;
+/** Below this much of the deadline left, solver plus follow-up cannot fit. */
+const CHALLENGE_MIN_MS = 1_500;
+/** Time kept back after the solver for the request its answer asks for. */
+const CHALLENGE_FOLLOW_UP_RESERVE_MS = 1_500;
 const MIN_PASSAGE_CHARS = 180;
 const MAX_PASSAGE_CHARS = 1200;
 const OVERLAP_CHARS = 200;
@@ -423,6 +437,8 @@ interface FetchedPage {
   bodyTruncated: boolean;
   /** Text the search provider already sent, so no request was made. */
   fromSearchExcerpts?: boolean;
+  /** The first read was turned away; a retry in `recoverBlockedRead` got it. */
+  recoveredAfterBlock?: boolean;
 }
 
 function isRedirect(status: number): boolean {
@@ -438,7 +454,7 @@ function isRedirect(status: number): boolean {
 function classifyHttpError(
   status: number,
 ): "httpForbidden" | "httpNotFound" | "httpOtherError" {
-  if (status === 401 || status === 403 || status === 429) {
+  if (REFUSAL_STATUSES.has(status)) {
     return "httpForbidden";
   }
   if (status === 404 || status === 410) {
@@ -481,22 +497,61 @@ function isTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === "TimeoutError";
 }
 
-type DownloadResult =
-  | { outcome: "ok"; html?: string; text?: string; bodyTruncated: boolean }
-  | { outcome: Exclude<PageReadOutcome, "read" | "tooLittleText"> };
+/** One request of a read: the headers, and the method and body when it is not a GET. */
+interface PageRequest {
+  headers: Record<string, string>;
+  method?: string;
+  body?: string;
+}
 
-type HopResult = DownloadResult | { outcome: "redirect"; target: string };
+type DownloadResult =
+  | {
+      outcome: "ok";
+      html?: string;
+      text?: string;
+      bodyTruncated: boolean;
+      /** The host that answered, which the caller settles once the read ends. */
+      settleHost?: string;
+      /** The URL that answered, after any redirects. */
+      finalUrl?: string;
+      /** The `Set-Cookie` headers the answering response carried. */
+      setCookies?: string[];
+    }
+  | {
+      outcome: Exclude<PageReadOutcome, "read" | "tooLittleText">;
+      /** The status behind an `httpForbidden` or `httpOtherError` outcome. */
+      status?: number;
+      /** The host that refused, which the caller settles once the read ends. */
+      settleHost?: string;
+      /** The URL that refused, after any redirects. */
+      finalUrl?: string;
+    };
+
+type HopResult =
+  | DownloadResult
+  | {
+      outcome: "redirect";
+      target: string;
+      status: number;
+      setCookies: string[];
+    };
 
 /**
  * One request of a redirect chain: the fetch, and the body unless the host
  * answered with a redirect. Everything it can fail on comes back as an outcome
  * rather than an exception, so its caller can settle the host's circuit on it.
  */
-async function readHop(url: URL, deadline: AbortSignal): Promise<HopResult> {
+async function readHop(
+  url: URL,
+  deadline: AbortSignal,
+  request: PageRequest,
+): Promise<HopResult> {
   let response: Response;
   try {
     response = await fetch(url, {
-      headers: REQUEST_HEADERS,
+      method: request.method ?? "GET",
+      ...(request.body === undefined ? {} : { body: request.body }),
+      headers: request.headers,
       redirect: "manual",
       signal: deadline,
     });
@@ -508,15 +563,25 @@ async function readHop(url: URL, deadline: AbortSignal): Promise<HopResult> {
   if (isRedirect(response.status) && location) {
     await response.body?.cancel().catch(() => {});
     try {
-      return { outcome: "redirect", target: new URL(location, url).toString() };
+      return {
+        outcome: "redirect",
+        target: new URL(location, url).toString(),
+        status: response.status,
+        setCookies: response.headers.getSetCookie(),
+      };
     } catch {
       return { outcome: "failed" };
     }
   }
 
-  if (!response.ok) {
+  // A refusal status is a refusal even when it is a 2xx: AWS WAF answers its
+  // challenge with a 202, and `response.ok` calls that success.
+  if (!response.ok || REFUSAL_STATUSES.has(response.status)) {
     await response.body?.cancel().catch(() => {});
-    return { outcome: classifyHttpError(response.status) };
+    return {
+      outcome: classifyHttpError(response.status),
+      status: response.status,
+    };
   }
 
   const contentType = response.headers.get("content-type") ?? "";
@@ -563,6 +628,7 @@ async function readHop(url: URL, deadline: AbortSignal): Promise<HopResult> {
       outcome: "ok",
       text: decodeDocument(bytes, contentType).replace(/\r\n?/g, "\n"),
       bodyTruncated: truncated,
+      setCookies: response.headers.getSetCookie(),
     };
   }
 
@@ -570,6 +636,7 @@ async function readHop(url: URL, deadline: AbortSignal): Promise<HopResult> {
     outcome: "ok",
     html: decodeDocument(bytes, contentType),
     bodyTruncated: truncated,
+    setCookies: response.headers.getSetCookie(),
   };
 }
 
@@ -588,6 +655,73 @@ function chargeLookupTimeout(
 }
 
 /**
+ * The Cookie header a redirect's `Set-Cookie` headers leave behind. Only the
+ * `name=value` pair travels: everything after the first `;` is an attribute
+ * for the browser's jar, and forwarding it would hand the next hop invented
+ * cookies named `Path` and `HttpOnly`. A cookie the redirect replaces keeps
+ * its slot with the new value, because a server that keeps the first
+ * occurrence of a name would otherwise never see the pass.
+ */
+function applySetCookies(
+  carried: string | undefined,
+  setCookies: string[],
+): string {
+  const pairs: string[] = [];
+  if (carried !== undefined) {
+    for (const pair of carried.split(";")) {
+      const trimmed = pair.trim();
+      if (trimmed !== "") pairs.push(trimmed);
+    }
+  }
+  for (const setCookie of setCookies) {
+    const pair = setCookie.split(";", 1)[0].trim();
+    if (pair === "") continue;
+    const name = pair.split("=", 1)[0];
+    const at = pairs.findIndex((p) => p.split("=", 1)[0] === name);
+    if (at >= 0) pairs[at] = pair;
+    else pairs.push(pair);
+  }
+  return pairs.join("; ");
+}
+
+/**
+ * The request for the next hop of a chain. A redirect that leaves the origin
+ * must not carry the challenge's cookie or the solver's POST body to a
+ * stranger, and a browser fetches the answer to a POST as a GET once the
+ * redirect is a 301, 302 or 303, so this does too. A same-origin redirect
+ * keeps the method and body and picks up the cookies the redirect set: that
+ * is how a challenge that passes with a 302 and a `Set-Cookie` gets through.
+ */
+function nextHopRequest(
+  previous: PageRequest,
+  from: URL,
+  redirect: { target: string; status: number; setCookies: string[] },
+): PageRequest {
+  const sameOrigin = URL.parse(redirect.target)?.origin === from.origin;
+  const headers = { ...previous.headers };
+  if (sameOrigin) {
+    if (redirect.setCookies.length > 0) {
+      headers["Cookie"] = applySetCookies(
+        headers["Cookie"],
+        redirect.setCookies,
+      );
+    }
+  } else {
+    delete headers["Cookie"];
+    delete headers["Content-Type"];
+  }
+  const keepBody =
+    sameOrigin &&
+    ![301, 302, 303].includes(redirect.status) &&
+    previous.method !== undefined &&
+    previous.method.toUpperCase() !== "GET";
+  if (!keepBody) delete headers["Content-Type"];
+  return keepBody
+    ? { headers, method: previous.method, body: previous.body }
+    : { headers };
+}
+
+/**
  * Follows redirects by hand so that every hop is validated: `redirect:
  * "follow"` would let a public URL bounce the server into a private address.
  * The whole chain shares one deadline, so a page cannot buy extra time by
@@ -596,6 +730,15 @@ function chargeLookupTimeout(
  * Each hop runs under the circuit of the host it is about to reach, keyed on
  * `url.host` once `resolvePublicUrl` has cleared it, so a chain that lands on
  * a boxed host stops there and a redirect counts for the host that sent it.
+ * With `admit` off the chain neither asks admission nor reports anything: it
+ * is a retry inside a read that was already admitted, and the host must be
+ * boxed for refusing reads, not for refusing attempts within one.
+ *
+ * The hop that ends the chain is not settled here. The caller settles it, once
+ * the recovery ladder has had its say, so a read that a wall refused and the
+ * ladder recovered counts as the read that worked. The host to settle comes
+ * back as `settleHost`. Hops a redirect walked through answered fine and are
+ * settled here as they happen.
  *
  * Returns why it gave up rather than throwing, because the caller counts the
  * reasons and a thrown `Error` would have to be identified by its message.
@@ -603,35 +746,187 @@ function chargeLookupTimeout(
 async function downloadDocument(
   rawUrl: string,
   breaker: PageReadHostBreaker,
+  request: PageRequest,
+  deadline: AbortSignal,
+  admit = true,
 ): Promise<DownloadResult> {
   let target = rawUrl;
-  const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  let current = request;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let url: URL;
     try {
       url = await resolveWithinDeadline(deadline, resolvePublicUrl(target));
     } catch (error) {
-      if (isTimeout(error)) return chargeLookupTimeout(target, breaker);
+      if (isTimeout(error)) {
+        return admit
+          ? chargeLookupTimeout(target, breaker)
+          : { outcome: "timedOut" };
+      }
       return { outcome: "blocked" };
     }
 
-    if (!breaker.admit(url.host)) return { outcome: "skippedByBreaker" };
-
-    // Settled whatever happens, or a half-open host would wait forever for a
-    // probe that never reported back.
-    let result: HopResult = { outcome: "failed" };
-    try {
-      result = await readHop(url, deadline);
-    } finally {
-      breaker.settle(url.host, result.outcome);
+    if (admit && !breaker.admit(url.host)) {
+      return { outcome: "skippedByBreaker" };
     }
 
-    if (result.outcome !== "redirect") return result;
+    let result: HopResult = { outcome: "failed" };
+    try {
+      result = await readHop(url, deadline, current);
+    } finally {
+      // A half-open host cannot wait for a caller that may still be in the
+      // ladder, so the hops a redirect walked through settle now.
+      if (admit && result.outcome === "redirect") {
+        breaker.settle(url.host, result.outcome);
+      }
+    }
+
+    if (result.outcome !== "redirect") {
+      const ended = { ...result, finalUrl: url.href };
+      return admit ? { ...ended, settleHost: url.host } : ended;
+    }
+    current = nextHopRequest(current, url, result);
     target = result.target;
   }
 
   return { outcome: "redirectLimit" };
+}
+
+function sameOrigin(candidate: string, from: string): boolean {
+  try {
+    return new URL(candidate).origin === new URL(from).origin;
+  } catch {
+    return false;
+  }
+}
+
+function extractedTextLength(page: { html?: string; text?: string }): number {
+  return (page.text ?? extractReadableText(page.html ?? "")).trim().length;
+}
+
+/**
+ * Whether a page that arrived with a 200 is a bot check answering like a
+ * page: a known challenge marker, or a scripted shell whose text is too
+ * little to be an article.
+ *
+ * A wider net would catch checks that answer with a little more text, but
+ * MiniSearch reads search results, where that band is mostly short real
+ * pages, and every suspect page costs the site two extra requests. The line
+ * stays at the shell threshold the reader already uses.
+ */
+function botCheckSuspected(rawHtml: string, extracted: string): boolean {
+  if (hasBotCheckMarkers(rawHtml)) return true;
+  return isScripted(rawHtml) && extracted.trim().length < MIN_USEFUL_CHARS;
+}
+
+/**
+ * A read that a bot wall turned away gets retried, inside the deadline the
+ * first attempt already spent from, cheapest ask first:
+ *
+ * - Each link-preview user agent asks for the original URL again: a site
+ *   that renders its links for Slack or Facebook/X previews renders them for
+ *   these requests too. This is two plain requests, and it is what a wall
+ *   that only screens the user agent needs.
+ * - If that fails and a scripted page came back, the page is run offline in
+ *   a sandboxed child process (`pageChallengeSolver.ts`). If its scripts
+ *   trigger a same-origin navigation, that request is made with the cookies
+ *   the scripts set, as the challenge's own answer. This is the expensive
+ *   half, a whole Node process of page JavaScript, so it goes last and gets
+ *   only what the deadline has left.
+ *
+ * The first attempt that yields usable text wins. Nothing here settles the
+ * host: these are attempts within one read, and the caller settles the read
+ * once with the outcome it ended up with.
+ */
+async function recoverBlockedRead(
+  url: string,
+  breaker: PageReadHostBreaker,
+  deadline: AbortSignal,
+  deadlineAt: number,
+  challengeHtml: string | undefined,
+  serverCookies: string[] | undefined,
+): Promise<DownloadResult | null> {
+  const usable = (result: DownloadResult) => {
+    if (result.outcome !== "ok") return false;
+    // A challenge page explains itself at length, so text alone would call
+    // it a recovery and stop the ladder before the agents that might still
+    // get through: a marker page is never a recovery.
+    if (result.html !== undefined && hasBotCheckMarkers(result.html)) {
+      return false;
+    }
+    try {
+      return extractedTextLength(result) >= MIN_USEFUL_CHARS;
+    } catch {
+      // Extraction that throws is not a usable page. The caller extracts
+      // again inside a try of its own; this one runs before that try, and a
+      // throw here would escape the read without settling the host.
+      return false;
+    }
+  };
+
+  for (const userAgent of LINK_PREVIEW_USER_AGENTS) {
+    if (deadline.aborted) return null;
+    const result = await downloadDocument(
+      url,
+      breaker,
+      { headers: { ...REQUEST_HEADERS, "User-Agent": userAgent } },
+      deadline,
+      false,
+    );
+    if (usable(result)) return result;
+  }
+
+  if (
+    challengeHtml === undefined ||
+    !isScripted(challengeHtml) ||
+    deadline.aborted
+  ) {
+    return null;
+  }
+  const budget =
+    deadlineAt - performance.now() - CHALLENGE_FOLLOW_UP_RESERVE_MS;
+  if (budget < CHALLENGE_MIN_MS) return null;
+
+  const navigation = await solvePageChallenge({
+    url,
+    html: challengeHtml,
+    waitMs: Math.min(budget, CHALLENGE_MAX_MS),
+  });
+  if (navigation === null || !sameOrigin(navigation.url, url)) return null;
+
+  // A challenge belongs to the site that served it: a navigation off origin
+  // is not that site's own check, and its cookie must not travel.
+  const headers: Record<string, string> = { ...REQUEST_HEADERS };
+  // The cookies the challenge response itself set ride along even though
+  // the page's scripts never saw them (`HttpOnly` never reaches
+  // `document.cookie`), and the scripts' own answer overrides a same-named
+  // one the way a fresh `Set-Cookie` would.
+  let cookie = applySetCookies(undefined, serverCookies ?? []);
+  if (navigation.cookie !== undefined) {
+    cookie = applySetCookies(cookie, navigation.cookie.split(";"));
+  }
+  if (cookie !== "") headers["Cookie"] = cookie;
+  const request: PageRequest =
+    navigation.method.toUpperCase() === "POST"
+      ? {
+          headers: {
+            ...headers,
+            "Content-Type":
+              navigation.type ?? "application/x-www-form-urlencoded",
+          },
+          method: "POST",
+          body: navigation.body ?? "",
+        }
+      : { headers };
+
+  const result = await downloadDocument(
+    navigation.url,
+    breaker,
+    request,
+    deadline,
+    false,
+  );
+  return usable(result) ? result : null;
 }
 
 /**
@@ -1177,28 +1472,97 @@ export async function selectPassages(
 async function fetchPageContent(
   url: string,
   breaker: PageReadHostBreaker,
-): Promise<{
-  url: string;
-  passages: string[];
-  durationMs: number;
-  bodyTruncated: boolean;
-  contextTerms: string[];
-} | null> {
+): Promise<FetchedPage | null> {
   const startedAt = performance.now();
   const since = () => performance.now() - startedAt;
+  const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const deadlineAt = startedAt + REQUEST_TIMEOUT_MS;
 
-  const download = await downloadDocument(url, breaker);
+  let download = await downloadDocument(
+    url,
+    breaker,
+    {
+      headers: { ...REQUEST_HEADERS },
+    },
+    deadline,
+  );
+  // The host the first attempt reached is the one the read is judged on, and
+  // it is settled once, at the end, with the outcome the read really had: a
+  // read a wall refused and the ladder recovered is a read that worked.
+  const judgedHost = download.settleHost;
+  // The ladder asks where the wall actually answered: a wall behind a
+  // redirect lives on the redirect target, and the challenge's relative
+  // navigation resolves against it, not against the URL the search found.
+  const wallUrl = download.finalUrl ?? url;
+  const settleRead = (outcome: string) => {
+    if (judgedHost !== undefined) breaker.settle(judgedHost, outcome);
+  };
+  let recoveredAfterBlock = false;
+
+  // A wall that answers by status never served a page, so only the
+  // user-agent half of the ladder applies.
+  if (
+    download.outcome !== "ok" &&
+    download.status !== undefined &&
+    REFUSAL_STATUSES.has(download.status)
+  ) {
+    const recovered = await recoverBlockedRead(
+      wallUrl,
+      breaker,
+      deadline,
+      deadlineAt,
+      undefined,
+      undefined,
+    );
+    if (recovered !== null) {
+      download = recovered;
+      recoveredAfterBlock = true;
+    }
+  }
 
   if (download.outcome !== "ok") {
+    settleRead(download.outcome);
     recordPageRead({ outcome: download.outcome, durationMs: since() });
     return null;
   }
 
-  const { bodyTruncated } = download;
-
   try {
-    const html = download.text ?? extractReadableText(download.html ?? "");
-    const passages = splitIntoPassages(html);
+    let extracted = download.text ?? extractReadableText(download.html ?? "");
+
+    // The page arrived, but it reads like a bot check answering like a page.
+    if (
+      download.html !== undefined &&
+      botCheckSuspected(download.html, extracted)
+    ) {
+      const recovered = await recoverBlockedRead(
+        wallUrl,
+        breaker,
+        deadline,
+        deadlineAt,
+        download.html,
+        download.setCookies,
+      );
+      if (recovered !== null && recovered.outcome === "ok") {
+        download = recovered;
+        recoveredAfterBlock = true;
+        extracted = recovered.text ?? extractReadableText(recovered.html ?? "");
+      }
+      if (download.html !== undefined && hasBotCheckMarkers(download.html)) {
+        // What came back, first try or ladder, is still the challenge page.
+        // Its text is the explanation of the check, and grounding an answer
+        // on "you are seeing this because..." is worse than grounding on
+        // nothing.
+        settleRead("tooLittleText");
+        recordPageRead({
+          outcome: "tooLittleText",
+          durationMs: since(),
+          bodyTruncated: download.bodyTruncated,
+        });
+        return null;
+      }
+    }
+
+    const passages = splitIntoPassages(extracted);
     const content = passages.join("\n");
     // A PDF or a plain-text page has no markup to read a headline out of, so
     // it ranks on the query alone.
@@ -1206,14 +1570,16 @@ async function fetchPageContent(
       download.html === undefined ? [] : extractPageContext(download.html);
 
     if (content.length < MIN_USEFUL_CHARS) {
+      settleRead("tooLittleText");
       recordPageRead({
         outcome: "tooLittleText",
         durationMs: since(),
-        bodyTruncated,
+        bodyTruncated: download.bodyTruncated,
       });
       return null;
     }
 
+    settleRead("ok");
     // Don't record passage stats here — selection happens globally in
     // fetchPageContents, and we need to report how many passages actually
     // survived the global budget, not how many the page yielded.
@@ -1221,16 +1587,18 @@ async function fetchPageContent(
       url,
       passages,
       durationMs: since(),
-      bodyTruncated,
+      bodyTruncated: download.bodyTruncated,
       contextTerms,
+      recoveredAfterBlock,
     };
   } catch {
     // The page arrived and its text could not be extracted: not a connection
     // failure.
+    settleRead("unparsable");
     recordPageRead({
       outcome: "unparsable",
       durationMs: performance.now() - startedAt,
-      bodyTruncated,
+      bodyTruncated: download.bodyTruncated,
     });
     return null;
   }
@@ -1319,6 +1687,7 @@ export async function fetchPageContents(
       recordPageServedFromSearchExcerpts();
       continue;
     }
+    if (page.recoveredAfterBlock) recordPageRecoveredAfterBlock();
     const selected = selectedByUrl.get(page.url) ?? [];
     recordPageRead({
       outcome: "read",

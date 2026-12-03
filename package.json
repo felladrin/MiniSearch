@@ -66,6 +66,7 @@
     "embla-carousel-react": "^8.3.0",
     "franc-min": "^6.2.0",
     "gpt-tokenizer": "^4.0.0",
+    "happy-dom": "^21.0.4",
     "hash-wasm": "4.13.0",
     "helper-git-hash": "^1.0.0",
     "html-to-text": "^10.0.0",
