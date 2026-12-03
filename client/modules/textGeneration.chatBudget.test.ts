@@ -454,6 +454,20 @@ describe("reasoning in earlier assistant turns", () => {
     expect(stored.summary).not.toContain(reasoning);
   });
 
+  it("stores only the answer of a summary that came with reasoning", async () => {
+    state.systemPrompt = "s".repeat(3500);
+    vi.mocked(generateChatWithWllama).mockImplementation(async (chat) =>
+      chat[0].content.startsWith(summarizerInstruction)
+        ? "<think>planning the summary</think>\n\nfolded summary"
+        : "the answer",
+    );
+
+    await generateChatResponse([...turnsWithReasoning, question], () => {});
+
+    const [stored] = vi.mocked(updateConversationSummary).mock.calls[0];
+    expect(stored.summary).toBe("folded summary");
+  });
+
   it("keeps the reasoning out of replies built from the conversation", async () => {
     await generateReplyToMessages([...turnsWithReasoning, question]);
 

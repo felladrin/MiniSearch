@@ -5,6 +5,7 @@ Notable changes, grouped by date, most recent first.
 ## 2026-12-03
 
 - A follow-up search no longer carries a stray day number. When the question had a relative date ("last month") and the model's query held a full date such as "2025-10-05", only the year and month were dropped, so "-05" was searched, which search engines read as an exclusion. Now the whole date is dropped.
+- The summary of earlier turns no longer holds the model's reasoning. When a long conversation was folded into a summary by a model that returns its reasoning, the reasoning block was stored with it, and since the summary is capped, the reasoning could push the actual summary out of the prompt. Now only what comes after the reasoning is stored.
 
 ## 2026-12-02
 
