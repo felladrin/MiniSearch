@@ -22,6 +22,7 @@ vi.mock("./searchesSinceLastRestart", () => ({
   recordThumbnailRequested: vi.fn(),
   recordThumbnailDropped: vi.fn(),
   recordThumbnailBlocked: vi.fn(),
+  recordThumbnailFailed: vi.fn(),
 }));
 
 // The hook's connect goes through the pinned request, so that is the seam
@@ -50,6 +51,7 @@ import {
 import {
   recordThumbnailBlocked,
   recordThumbnailDropped,
+  recordThumbnailFailed,
   recordThumbnailRequested,
 } from "./searchesSinceLastRestart";
 import {
@@ -359,19 +361,20 @@ describe("thumbnailEndpointServerHook", () => {
     const response = await requestThumbnail();
 
     expectCouldNotFetch(response);
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("upstreamStatus");
   });
 
-  it("logs why a fetch failed, never the thumbnail URL or its host", async () => {
+  it("logs nothing when a fetch fails, so no URL or host can leak", async () => {
     pinnedRequestMock.mockResolvedValue(
       fakeIncoming(new Uint8Array(), 403, {}),
     );
-    const thumbnailUrl = publicThumbnailUrl();
 
-    await requestThumbnail(thumbnailUrl);
+    await requestThumbnail(publicThumbnailUrl());
 
-    const output = logLines.join("\n");
-    expect(output).toContain("Thumbnail fetch failed: HTTP 403");
-    expect(output).not.toContain(new URL(thumbnailUrl).hostname);
+    // The failure is counted by category instead; the URL is client-supplied
+    // and must never reach the log.
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("upstreamStatus");
+    expect(logLines).toEqual([]);
   });
 
   it("answers 502 when the upstream answer is not an accepted image type", async () => {
@@ -384,6 +387,7 @@ describe("thumbnailEndpointServerHook", () => {
 
     expect(response.statusCode).toBe(502);
     expect(recordThumbnailDropped).toHaveBeenCalledTimes(1);
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("contentType");
   });
 
   it("answers 502 when the upstream answer is an SVG", async () => {
@@ -410,6 +414,7 @@ describe("thumbnailEndpointServerHook", () => {
     expect(response.statusCode).toBe(502);
     expect(pinnedRequestMock).toHaveBeenCalledTimes(1);
     expect(recordThumbnailDropped).toHaveBeenCalledTimes(1);
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("redirect");
   });
 
   it("does not cache a failure, so the next load retries the upstream", async () => {
@@ -429,6 +434,7 @@ describe("thumbnailEndpointServerHook", () => {
 
     expect(response.statusCode).toBe(502);
     expect(recordThumbnailDropped).toHaveBeenCalledTimes(1);
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("empty");
   });
 
   it("bounds a hanging DNS lookup with the same deadline", async () => {
@@ -442,6 +448,7 @@ describe("thumbnailEndpointServerHook", () => {
       expect(response.statusCode).toBe(502);
       expect(pinnedRequestMock).not.toHaveBeenCalled();
       expect(recordThumbnailDropped).toHaveBeenCalledTimes(1);
+      expect(recordThumbnailFailed).toHaveBeenCalledWith("timeout");
     } finally {
       vi.useRealTimers();
     }
@@ -462,9 +469,18 @@ describe("thumbnailEndpointServerHook", () => {
 
       expect(response.statusCode).toBe(502);
       expect(recordThumbnailDropped).toHaveBeenCalledTimes(1);
+      expect(recordThumbnailFailed).toHaveBeenCalledWith("timeout");
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("counts a connection error before the deadline as network, not timeout", async () => {
+    pinnedRequestMock.mockRejectedValue(new Error("socket hang up"));
+    const response = await requestThumbnail();
+
+    expect(response.statusCode).toBe(502);
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("network");
   });
 
   it("answers 502 after the redirect budget is spent", async () => {
@@ -479,6 +495,7 @@ describe("thumbnailEndpointServerHook", () => {
     // One request per hop, four hops for three redirects.
     expect(pinnedRequestMock).toHaveBeenCalledTimes(4);
     expect(recordThumbnailDropped).toHaveBeenCalledTimes(1);
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("redirect");
   });
 
   it("answers 502 instead of serving a body over the byte cap cut off", async () => {
@@ -489,9 +506,7 @@ describe("thumbnailEndpointServerHook", () => {
     const response = await requestThumbnail();
 
     expectCouldNotFetch(response);
-    expect(logLines.join("\n")).toContain(
-      "Thumbnail fetch failed: larger than 500000 bytes",
-    );
+    expect(recordThumbnailFailed).toHaveBeenCalledWith("tooLarge");
   });
 
   it("does not cache a body over the byte cap, so the next load fetches again", async () => {

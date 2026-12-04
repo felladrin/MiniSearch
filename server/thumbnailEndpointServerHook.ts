@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { basename } from "node:path";
-import debug from "debug";
 import type { PreviewServer, ViteDevServer } from "vite";
 import { handleTokenVerification } from "./handleTokenVerification.ts";
 import {
   recordThumbnailBlocked,
   recordThumbnailDropped,
+  recordThumbnailFailed,
   recordThumbnailRequested,
+  type ThumbnailFailure,
 } from "./searchesSinceLastRestart.ts";
 import {
   readCappedStream,
@@ -19,10 +19,6 @@ import {
 import { parseRequestUrl } from "./utils/requestUrl.ts";
 import { safeEndResponse } from "./utils/streamUtils.ts";
 import { thumbnailRateLimiter } from "./verifyTokenAndRateLimit.ts";
-
-const fileName = basename(import.meta.url);
-const printMessage = debug(fileName);
-printMessage.enabled = true;
 
 /**
  * Where each SSRF defense of this endpoint lives:
@@ -158,7 +154,7 @@ export function resetThumbnailCache(): void {
 type ThumbnailOutcome =
   | { kind: "image"; bytes: Uint8Array; contentType: string }
   | { kind: "blocked" }
-  | { kind: "failed"; reason: string };
+  | { kind: "failed"; failure: ThumbnailFailure };
 
 function isRedirect(status: number): boolean {
   return status >= 300 && status < 400 && status !== 304;
@@ -175,7 +171,8 @@ function isRedirect(status: number): boolean {
  * reached: a second, private DNS answer has no path to the socket.
  *
  * The URL is client-supplied (it arrives as a query parameter), so on failure
- * it is not logged, matching `/page-content`; the outcome is counted instead.
+ * nothing is logged, matching `/page-content`; the failure is counted by
+ * category instead, which is what `/status` publishes.
  */
 async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
   let target = rawUrl;
@@ -191,7 +188,7 @@ async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
       ));
     } catch (error) {
       if (error instanceof Error && error.name === "TimeoutError") {
-        return { kind: "failed", reason: "TimeoutError" };
+        return { kind: "failed", failure: "timeout" };
       }
       return { kind: "blocked" };
     }
@@ -201,10 +198,12 @@ async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
       response = await requestPinnedToVettedAddress(url, address, {
         signal: deadline,
       });
-    } catch (error) {
+    } catch {
+      // Once the shared deadline has fired, whatever the socket called it,
+      // the tile was lost to the timeout the constant is there to tune.
       return {
         kind: "failed",
-        reason: error instanceof Error ? error.name : String(error),
+        failure: deadline.aborted ? "timeout" : "network",
       };
     }
 
@@ -215,7 +214,7 @@ async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
       try {
         target = new URL(location, url).toString();
       } catch {
-        return { kind: "failed", reason: "malformed redirect location" };
+        return { kind: "failed", failure: "redirect" };
       }
       continue;
     }
@@ -223,7 +222,7 @@ async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
     const status = response.statusCode ?? 0;
     if (status < 200 || status >= 300) {
       response.destroy();
-      return { kind: "failed", reason: `HTTP ${status}` };
+      return { kind: "failed", failure: "upstreamStatus" };
     }
 
     const normalizedType = (response.headers["content-type"] ?? "")
@@ -232,12 +231,7 @@ async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
       .toLowerCase();
     if (!ACCEPTED_CONTENT_TYPES.includes(normalizedType)) {
       response.destroy();
-      return {
-        kind: "failed",
-        reason: normalizedType
-          ? `not an accepted image type (${normalizedType})`
-          : "no content type",
-      };
+      return { kind: "failed", failure: "contentType" };
     }
 
     let bytes: Uint8Array;
@@ -247,10 +241,10 @@ async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
         response,
         MAX_THUMBNAIL_BYTES,
       ));
-    } catch (error) {
+    } catch {
       return {
         kind: "failed",
-        reason: error instanceof Error ? error.name : String(error),
+        failure: deadline.aborted ? "timeout" : "network",
       };
     }
 
@@ -258,20 +252,17 @@ async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
     // everything below the cut, other formats may not decode at all. Served,
     // it would also sit in the LRU and the browser cache for an hour.
     if (truncated) {
-      return {
-        kind: "failed",
-        reason: `larger than ${MAX_THUMBNAIL_BYTES} bytes`,
-      };
+      return { kind: "failed", failure: "tooLarge" };
     }
 
     if (bytes.byteLength === 0) {
-      return { kind: "failed", reason: "empty body" };
+      return { kind: "failed", failure: "empty" };
     }
 
     return { kind: "image", bytes, contentType: normalizedType };
   }
 
-  return { kind: "failed", reason: "redirected too many times" };
+  return { kind: "failed", failure: "redirect" };
 }
 
 function serveThumbnail(
@@ -375,7 +366,7 @@ export function thumbnailEndpointServerHook<
 
       if (outcome.kind === "failed") {
         recordThumbnailDropped();
-        printMessage(`Thumbnail fetch failed: ${outcome.reason}`);
+        recordThumbnailFailed(outcome.failure);
         serveError(response, 502, "Thumbnail could not be fetched");
         return;
       }
