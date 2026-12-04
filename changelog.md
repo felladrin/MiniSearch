@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-04
+
+- A thumbnail that fails to load no longer prints a line to the server log. The reason it failed is now counted on `/status` under `thumbnails.failedBy`, split into `timeout`, `network`, `upstreamStatus`, `contentType`, `tooLarge`, `empty` and `redirect`, which is where the other thumbnail numbers already were and where they are read to tune the timeout and the size cap.
+
 ## 2026-12-03
 
 - Fewer pages behind a bot wall drop out of AI answers. When a result's page turns MiniSearch away (a refusal status such as 403 or 429, a challenge page from Anubis, Akamai or AWS WAF, or a JavaScript shell with no readable text), the reader now asks for the page again as Slack's or Facebook/X's link-preview agent, and if that does not get through it runs the page's own scripts offline in a sandboxed child process and follows the navigation they trigger with the cookies they compute. The retries fit inside the same 6-second page deadline, and recoveries are counted on `/status` under `pageReads.recoveredAfterBlock`.

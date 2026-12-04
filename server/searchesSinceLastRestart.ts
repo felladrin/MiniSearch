@@ -193,6 +193,34 @@ let thumbnailsRequested = 0;
 let thumbnailsDropped = 0;
 let thumbnailsBlocked = 0;
 
+/**
+ * Why a thumbnail fetch ran and still produced no image, as a closed
+ * vocabulary. The raw detail (an HTTP status, a content type, a socket
+ * error name) is upstream-controlled text, and `/status` is unauthenticated,
+ * so only the category is kept — the same line `EngineFailure` draws for
+ * engine reasons. These are the buckets the thumbnail constants are tuned
+ * against: `timeout` against `THUMBNAIL_TIMEOUT_MS`, `tooLarge` against
+ * `MAX_THUMBNAIL_BYTES`, `contentType` against the raster allowlist.
+ */
+export type ThumbnailFailure =
+  | "timeout"
+  | "network"
+  | "upstreamStatus"
+  | "contentType"
+  | "tooLarge"
+  | "empty"
+  | "redirect";
+
+const thumbnailFailures: Record<ThumbnailFailure, number> = {
+  timeout: 0,
+  network: 0,
+  upstreamStatus: 0,
+  contentType: 0,
+  tooLarge: 0,
+  empty: 0,
+  redirect: 0,
+};
+
 /** One SearXNG round trip, retries and backoff included, so it stays comparable with the timeouts it is there to tune. */
 export function recordSearchDuration(
   searchType: SearchType,
@@ -214,6 +242,15 @@ export function recordThumbnailRequested(): void {
 /** Counts every thumbnail that never reached the client, `blocked` ones included. */
 export function recordThumbnailDropped(): void {
   thumbnailsDropped++;
+}
+
+/**
+ * Counts a fetch that ran and produced no image, by category. Together with
+ * `blocked` these are what `dropped` is made of, and they stand in for the
+ * per-failure log line, which could never carry the URL anyway.
+ */
+export function recordThumbnailFailed(failure: ThumbnailFailure): void {
+  thumbnailFailures[failure]++;
 }
 
 /**
@@ -239,5 +276,6 @@ export function getThumbnailStats() {
     requested: thumbnailsRequested,
     dropped: thumbnailsDropped,
     blocked: thumbnailsBlocked,
+    failedBy: { ...thumbnailFailures },
   };
 }
