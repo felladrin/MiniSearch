@@ -5,7 +5,7 @@
 React 19 + TypeScript + Mantine UI v9 (`@mantine/core`, `@mantine/hooks`, `@mantine/form`, `@mantine/notifications`, `@mantine/code-highlight`, `@mantine/carousel`)
 
 - **Build Tool**: Vite 8
-- **Linting/Formatting**: Biome 2
+- **Linting/Formatting**: Oxlint + Oxfmt via Vite+ (`vp` CLI)
 - **Testing**: Vitest 5 + Testing Library
 - **State Management**: create-pubsub
 - **Routing**: Wouter 3
@@ -15,13 +15,13 @@ React 19 + TypeScript + Mantine UI v9 (`@mantine/core`, `@mantine/hooks`, `@mant
 
 ## Style Guidelines
 
-- Run `npm run lint` before committing (enforced via `husky`)
-- Use Biome for formatting and linting (replaces ESLint/Prettier)
+- Run `npm run lint` before committing (enforced via Vite+ hooks)
+- Use `vp check` for linting and formatting; `vp fmt` to format (Oxlint/Oxfmt replace ESLint/Prettier)
 - Named function exports: `export function ComponentName` (not `React.FC`)
 - Use `React.lazy()` for route-level components
 - PascalCase for components/types, camelCase for functions/variables, UPPER_SNAKE_CASE for constants
-- Double quotes for strings (Biome default)
-- 2-space indentation (Biome default)
+- Double quotes for strings (Oxfmt default)
+- 2-space indentation (Oxfmt default)
 
 ## TypeScript
 
@@ -57,7 +57,7 @@ React 19 + TypeScript + Mantine UI v9 (`@mantine/core`, `@mantine/hooks`, `@mant
 
 ## Testing
 
-- Vitest for unit/integration tests
+- Vitest for unit/integration tests, bundled with Vite+; test files import from `vite-plus/test`
 - Testing Library for component testing
 - Coverage reports with `npm run test:coverage`
 - Test files use `.test.ts` suffix

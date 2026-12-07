@@ -21,10 +21,10 @@
 
 ## Development Tools
 
-- **Biome**: Linting and formatting
-- **Vitest**: Testing framework
+- **Vite+**: Unified toolchain (`vp` CLI) — Vite dev/build/preview, Oxlint linting, Oxfmt formatting, Vitest test running, and commit hooks
+- **Vitest**: Testing framework, bundled with Vite+; test files import from `vite-plus/test`
 - **TypeScript**: Strict mode enabled
-- **Husky**: Pre-commit hooks (runs `biome check --write --staged` directly)
+- **Vite+ hooks**: Pre-commit hook runs `vp staged` (`vp check --fix` on staged JS/TS files) plus gitleaks secret scanning
 
 ## Technology Selection Criteria
 

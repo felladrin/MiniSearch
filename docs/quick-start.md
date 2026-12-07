@@ -28,7 +28,7 @@ The development server includes:
 - Full dev tools and source maps
 - Live code watching with volume mounts
 - Integrated SearXNG search service
-- Biome formatting and linting on save
+- Vite+ (Oxlint/Oxfmt) formatting and linting
 
 ### Production
 
