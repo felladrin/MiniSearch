@@ -30,9 +30,12 @@ export interface StoredDataStats {
 
 /**
  * What the app holds in this browser: the localStorage keys, the Cache Storage
- * entries (where a downloaded AI model lives), and the rows of every IndexedDB
- * database on the origin. Read once when the App Data drawer opens, and never
- * written to.
+ * entries, and the rows of every IndexedDB database on the origin. Read once
+ * when the App Data drawer opens, and never written to.
+ *
+ * A downloaded AI model is not among them: wllama keeps it in the origin
+ * private file system, which no page API lists. Its bytes are in the storage
+ * estimate, which is the one number that covers it.
  *
  * A store the browser refuses to read is reported as empty rather than as an
  * error: the drawer is a summary, and one blocked store (a private window, a
@@ -84,9 +87,9 @@ async function readLocalStorageStats(): Promise<
 }
 
 async function readCacheStats(): Promise<StoredCacheStat[]> {
-  if (!self.caches) return [];
-
   try {
+    if (!self.caches) return [];
+
     const names = await self.caches.keys();
 
     return await Promise.all(

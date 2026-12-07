@@ -40,30 +40,38 @@ interface MenuButtonProps {
 
 export default function MenuButton({ onSearchSelect }: MenuButtonProps = {}) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [section, setSection] = useState<MenuSection | null>(null);
+  /**
+   * Which surface is open, and whether it is open. The last one stays mounted
+   * while it closes, so the drawer slides out instead of vanishing.
+   */
+  const [surface, setSurface] = useState<{
+    section: MenuSection;
+    opened: boolean;
+  } | null>(null);
 
   const changeMenu = (next: boolean) => {
     setIsMenuOpen(next);
     addLogEntry(next ? "User opened the menu" : "User closed the menu");
   };
 
-  const openSection = (opened: MenuSection) => {
-    setSection(opened);
-    addLogEntry(`User opened ${menuSectionTitles[opened].toLowerCase()}`);
+  const openSection = (section: MenuSection) => {
+    setSurface({ section, opened: true });
+    addLogEntry(`User opened ${menuSectionTitles[section].toLowerCase()}`);
+  };
+
+  const closeSection = () => {
+    setSurface((prev) => (prev ? { ...prev, opened: false } : prev));
+    if (surface)
+      addLogEntry(
+        `User closed ${menuSectionTitles[surface.section].toLowerCase()}`,
+      );
   };
 
   const items: DropdownPanelItem[] = menuSections.map((id) => ({
     id,
     closeOnAction: true,
     control: (
-      <Button
-        size="xs"
-        variant="default"
-        onClick={() => openSection(id)}
-        // Filled while its surface is open, so the item says which one you are
-        // looking at when the panel is opened again.
-        color={section === id ? "blue" : undefined}
-      >
+      <Button size="xs" variant="default" onClick={() => openSection(id)}>
         {menuSectionTitles[id]}
       </Button>
     ),
@@ -86,11 +94,12 @@ export default function MenuButton({ onSearchSelect }: MenuButtonProps = {}) {
         items={items}
         footer={<MenuFooter />}
       />
-      {section && (
+      {surface && (
         <Suspense fallback={null}>
           <MenuDrawers
-            section={section}
-            onClose={() => setSection(null)}
+            section={surface.section}
+            opened={surface.opened}
+            onClose={closeSection}
             onSearchSelect={onSearchSelect}
           />
         </Suspense>

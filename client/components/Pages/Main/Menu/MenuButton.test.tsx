@@ -17,10 +17,11 @@ vi.mock("./MenuDrawers", async (importOriginal) => {
     ...actual,
     default: function MenuDrawersStub(props: {
       section: keyof typeof actual.menuSectionTitles;
+      opened: boolean;
       onClose: () => void;
     }) {
       drawerProps = props;
-      return <div>menu-section-open</div>;
+      return props.opened ? <div>menu-section-open</div> : null;
     },
   };
 });

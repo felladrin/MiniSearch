@@ -41,12 +41,6 @@ vi.mock("../../../hooks/useHistoryRestore", () => ({
   })),
 }));
 
-vi.mock("../History/HistoryButton", () => ({
-  default: function HistoryButton() {
-    return null;
-  },
-}));
-
 vi.mock("../../../modules/textGeneration", () => ({
   searchAndRespond: vi.fn(),
 }));

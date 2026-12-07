@@ -135,6 +135,17 @@ describe("the history restore the menu drives", () => {
     expect(searchAndRespond).not.toHaveBeenCalled();
   });
 
+  it("puts the query back in the field when the search on screen is restored", async () => {
+    renderSearchForm("earlier search");
+    const textarea = await screen.findByRole("textbox");
+    await userEvent.setup().type(textarea, " typed over it");
+    expect(textarea).toHaveValue("earlier search typed over it");
+
+    await restore({ query: "earlier search", timestamp: 2 });
+
+    expect(textarea).toHaveValue("earlier search");
+  });
+
   it("cancels the live answer before restoring an entry", async () => {
     renderSearchForm();
     await screen.findByRole("textbox");

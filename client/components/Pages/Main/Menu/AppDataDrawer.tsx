@@ -19,6 +19,15 @@ import {
 } from "@/modules/storedDataStats";
 import ClearDataButton from "./ClearDataButton";
 
+/** Shown when the numbers could not be read at all. */
+const EMPTY_STATS = {
+  usageBytes: null,
+  quotaBytes: null,
+  localStorage: { keyCount: 0, bytes: 0 },
+  caches: [],
+  databases: [],
+} satisfies StoredDataStats;
+
 /**
  * What the app holds in this browser, and the one button that takes all of it
  * away. Read when the drawer opens rather than kept up to date: the numbers are
@@ -31,9 +40,15 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
   useEffect(() => {
     let isCurrent = true;
 
-    collectStoredDataStats().then((collected) => {
-      if (isCurrent) setStats(collected);
-    });
+    collectStoredDataStats()
+      .then((collected) => {
+        if (isCurrent) setStats(collected);
+      })
+      .catch(() => {
+        // A store that cannot be read leaves the numbers out rather than the
+        // drawer empty: the button that clears the data is the point of it.
+        if (isCurrent) setStats(EMPTY_STATS);
+      });
 
     return () => {
       isCurrent = false;
@@ -71,7 +86,7 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
                         stats.quotaBytes === null
                           ? ""
                           : ` of ${formatBytes(stats.quotaBytes)} available`
-                      }.`}
+                      }, downloaded models included.`}
                 </Text>
               </Stack>
 
@@ -96,7 +111,9 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
                 </Text>
                 {stats.caches.length === 0 ? (
                   <Text size="xs" c="dimmed">
-                    Empty. Nothing is cached, so no AI model is downloaded.
+                    Nothing here. A downloaded AI model is not kept in the Cache
+                    Storage: the browser holds it in its own private file
+                    system, which counts in the total above.
                   </Text>
                 ) : (
                   stats.caches.map((cache) => (
@@ -144,12 +161,12 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
                   ))
                 )}
               </Stack>
-
-              <Divider />
-
-              <ClearDataButton />
             </>
           )}
+
+          <Divider />
+
+          <ClearDataButton />
         </Stack>
       </ScrollArea>
     </Drawer>

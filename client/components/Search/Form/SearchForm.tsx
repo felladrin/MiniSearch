@@ -93,21 +93,28 @@ export default memo(function SearchForm({
   });
   const [dictationSessionKey, setDictationSessionKey] = useState(0);
 
-  /**
-   * A query set from outside the field, which is what restoring a search from
-   * history does, is what the field shows. The field keeps its own text while
-   * nobody else has a new one, so typing and Clear are untouched.
-   */
-  useEffect(() => {
-    setState((prev) =>
-      prev.textAreaValue === query ? prev : { ...prev, textAreaValue: query },
-    );
-  }, [query]);
-
   const [, navigate] = useLocation();
   const [pubSubSettings] = usePubSub(settingsPubSub);
   const [isRestoringFromHistory] = usePubSub(isRestoringFromHistoryPubSub);
   const { addToHistory } = useSearchHistory();
+
+  /**
+   * A query set from outside the field, which is what restoring a search from
+   * history does, is what the field shows. The field keeps its own text while
+   * nobody else has a new one, so typing and Clear are untouched.
+   *
+   * A restore that picks the search already on screen leaves the query as it
+   * was, so the end of the restore is watched too: without it the field would
+   * keep whatever was typed over a search being put back.
+   */
+  useEffect(() => {
+    // Mid-restore the query is still moving; the field is set once it settles.
+    if (isRestoringFromHistory) return;
+
+    setState((prev) =>
+      prev.textAreaValue === query ? prev : { ...prev, textAreaValue: query },
+    );
+  }, [query, isRestoringFromHistory]);
   const fetchQuerySuggestion = useCallback(async () => {
     try {
       return await getRandomQuerySuggestion();

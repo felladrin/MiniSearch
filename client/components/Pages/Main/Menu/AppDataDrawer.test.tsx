@@ -49,9 +49,15 @@ describe("AppDataDrawer", () => {
 
   it("shows what the app holds, with the button that takes it away", async () => {
     mockStats({});
-    await renderDrawer(/5\.0 MB of 1\.0 GB available\./);
+    await renderDrawer(
+      /5\.0 MB of 1\.0 GB available, downloaded models included\./,
+    );
 
-    expect(screen.getByText("5.0 MB of 1.0 GB available.")).toBeVisible();
+    expect(
+      screen.getByText(
+        /5\.0 MB of 1\.0 GB available, downloaded models included/,
+      ),
+    ).toBeVisible();
     expect(screen.getByText(/^3 keys, 2\.0 KB/)).toBeVisible();
     expect(screen.getByText("wllama")).toBeVisible();
     expect(screen.getByText("2 files")).toBeVisible();
@@ -69,9 +75,13 @@ describe("AppDataDrawer", () => {
       databases: [],
       localStorage: { keyCount: 0, bytes: 0 },
     });
-    await renderDrawer(/Nothing is cached/);
+    await renderDrawer(/A downloaded AI model is not kept/);
 
-    expect(screen.getByText(/Nothing is cached/)).toBeVisible();
+    expect(
+      screen.getByText(
+        /A downloaded AI model is not kept in the Cache Storage/,
+      ),
+    ).toBeVisible();
     expect(
       screen.getByText(/No search, answer or chat is stored/),
     ).toBeVisible();
@@ -84,6 +94,19 @@ describe("AppDataDrawer", () => {
 
     expect(
       screen.getByText(/The browser did not report how much storage/),
+    ).toBeVisible();
+  });
+
+  it("offers the button that clears the data even when the numbers cannot be read", async () => {
+    collectStoredDataStats.mockRejectedValue(new Error("blocked"));
+    render(
+      <MantineProvider env="test">
+        <AppDataDrawer opened onClose={vi.fn()} />
+      </MantineProvider>,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Clear all data" }),
     ).toBeVisible();
   });
 

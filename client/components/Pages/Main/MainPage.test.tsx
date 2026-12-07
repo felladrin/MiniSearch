@@ -2,7 +2,9 @@ import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { usePubSub } from "create-pubsub/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SearchEntry } from "@/modules/history";
 import {
   imageSearchStatePubSub,
   queryPubSub,
@@ -16,12 +18,31 @@ vi.mock("create-pubsub/react", () => ({
   usePubSub: vi.fn(),
 }));
 
+// Renders what the page hands the field, so the menu button the page passes it
+// is in the document here too.
 vi.mock("@/components/Search/Form/SearchForm", () => ({
-  default: () => <div data-testid="search-form" />,
+  default: ({ additionalButtons }: { additionalButtons?: ReactNode }) => (
+    <div data-testid="search-form">{additionalButtons}</div>
+  ),
 }));
 
+/** The handler the page hands the menu, which is what restores a search. */
+interface MenuButtonProps {
+  onSearchSelect?: (entry: SearchEntry) => void;
+}
+
+let menuButtonProps: MenuButtonProps | null = null;
+
+/** Read through a function, so the type is not narrowed to the last assignment. */
+function lastMenuButtonProps(): MenuButtonProps | null {
+  return menuButtonProps;
+}
+
 vi.mock("./Menu/MenuButton", () => ({
-  default: () => <div data-testid="menu-button" />,
+  default: (props: MenuButtonProps) => {
+    menuButtonProps = props;
+    return <div data-testid="menu-button" />;
+  },
 }));
 
 vi.mock("@/components/AiResponse/AiResponseSection", () => ({
@@ -115,6 +136,15 @@ function promptPageState() {
 describe("MainPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("can restore a search picked in the menu, on the home page too", async () => {
+    await renderMainPage(createPageState());
+    expect(typeof lastMenuButtonProps()?.onSearchSelect).toBe("function");
+
+    menuButtonProps = null;
+    await renderMainPage(createPageState({ query: "cats" }));
+    expect(typeof lastMenuButtonProps()?.onSearchSelect).toBe("function");
   });
 
   it("hides results and the AI section when the query is empty", async () => {

@@ -109,7 +109,7 @@ Need to:
 - `client/components/Search/Form/SearchSettingsMenu.tsx` - The search settings panel next to the Search button
 - `client/modules/storedDataStats.ts` - Reads what the app holds in the browser, for the App Data drawer
 - `client/components/Search/Results/` - Textual and graphical results display
-- `client/components/Search/History/` - History drawer and button
+- `client/components/Search/History/` - History drawer, opened from the menu
 - `client/components/AiResponse/` - AI response display and chat interface
 - `client/components/Pages/Main/` - Main page layout
 - `client/components/Pages/Main/Menu/` - The Menu dropdown and the drawers its items open (AI, Interface, Voice settings, Search History, App Data, App Logs)
@@ -194,7 +194,6 @@ Need to:
 
 - `client/hooks/useSearchHistory.ts` - Search history management from IndexedDB
 - `client/hooks/useHistoryRestore.ts` - Restores full search state from history
-- `client/hooks/useDrawerState.ts` - Drawer open/close state with logging
 - `client/hooks/useSettingsForm.ts` - Mantine form over a list of settings keys that writes only the keys that changed
 - `client/hooks/useScreenWakeLock.ts` - Keeps the screen awake while a response is generating
 

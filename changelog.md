@@ -7,7 +7,7 @@ Notable changes, grouped by date, most recent first.
 - The search bar's settings button is now "Search settings", and it holds every search option: results limit, time range, language, and the text and image switches. Those five used to sit in the menu's Search Settings section, each under a paragraph of explanation; here they are labels only, since the panel is a quick stop before pressing Search. History left this panel for the menu.
 - The Menu button no longer opens a drawer of accordion sections. It opens a dropdown, and each section is an item that opens its own drawer: AI Settings, Interface Settings, Voice Settings, Search History, App Data and App Logs. The Actions section is gone: clearing your data is now App Data, and the log is App Logs.
 - The history settings moved into the history drawer, as a "Settings" tab next to History and Analytics. They are also shown while history is off, so the switch that turns it back on is still reachable.
-- App Data is new: it says how much storage the site uses, and counts what it holds — the localStorage keys, the cached files (where a downloaded AI model lives) and the rows of each database — above the button that clears all of it.
+- App Data is new: it says how much storage the site uses, and counts what it holds — the localStorage keys, the Cache Storage entries and the rows of each database — above the button that clears all of it. A downloaded AI model is not in that count: the browser keeps it in its own private file system, which no page can list, so its bytes show in the storage total and nowhere else.
 - The app's name, version and the GitHub link moved from the menu drawer's header to the bottom of the menu dropdown.
 
 ## 2026-12-04
@@ -23,7 +23,6 @@ Notable changes, grouped by date, most recent first.
 - Dictating with the browser's recognizer and then saying nothing no longer shows a red "Dictation stopped: Dictation failed: no-speech" notification. The Dictate button now just returns to idle, the same as when the recognizer stops on its own after a pause.
 - A follow-up search no longer carries a stray day number. When the question had a relative date ("last month") and the model's query held a full date such as "2025-10-05", only the year and month were dropped, so "-05" was searched, which search engines read as an exclusion. Now the whole date is dropped.
 - The summary of earlier turns no longer holds the model's reasoning. When a long conversation was folded into a summary by a model that returns its reasoning, the reasoning block was stored with it, and since the summary is capped, the reasoning could push the actual summary out of the prompt. Now only what comes after the reasoning is stored.
-bf0a7539 (Move the menu to a dropdown and give the search bar its own settings panel)
 
 ## 2026-12-02
 

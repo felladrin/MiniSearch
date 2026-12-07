@@ -2,7 +2,6 @@ import { Box, Drawer, type DrawerProps, ScrollArea } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { lazy, type ReactNode } from "react";
 import type { SearchEntry } from "@/modules/history";
-import { addLogEntry } from "@/modules/logEntries";
 import AISettingsForm from "./AISettings/AISettingsForm";
 import AppDataDrawer from "./AppDataDrawer";
 import InterfaceSettingsForm from "./InterfaceSettingsForm";
@@ -44,10 +43,12 @@ const settingsForms: Partial<Record<MenuSection, ReactNode>> = {
  */
 export default function MenuDrawers({
   section,
+  opened,
   onClose,
   onSearchSelect,
 }: {
   section: MenuSection;
+  opened: boolean;
   onClose: () => void;
   onSearchSelect?: (entry: SearchEntry) => void;
 }) {
@@ -55,7 +56,11 @@ export default function MenuDrawers({
 
   if (form)
     return (
-      <SettingsDrawer title={menuSectionTitles[section]} onClose={onClose}>
+      <SettingsDrawer
+        title={menuSectionTitles[section]}
+        opened={opened}
+        onClose={onClose}
+      >
         {form}
       </SettingsDrawer>
     );
@@ -63,7 +68,7 @@ export default function MenuDrawers({
   if (section === "searchHistory")
     return (
       <HistoryDrawer
-        opened
+        opened={opened}
         onClose={onClose}
         onSearchSelect={(entry) => {
           onSearchSelect?.(entry);
@@ -72,29 +77,28 @@ export default function MenuDrawers({
       />
     );
 
-  if (section === "appData") return <AppDataDrawer opened onClose={onClose} />;
+  if (section === "appData")
+    return <AppDataDrawer opened={opened} onClose={onClose} />;
 
-  return (
-    <LogsModal
-      opened
-      onClose={() => {
-        addLogEntry("User closed the logs modal");
-        onClose();
-      }}
-    />
-  );
+  // The menu button logs the close, as it does for every item.
+  return <LogsModal opened={opened} onClose={onClose} />;
 }
 
 function SettingsDrawer({
   title,
+  opened,
   onClose,
   children,
-}: { title: string; onClose: () => void } & Pick<DrawerProps, "children">) {
+}: {
+  title: string;
+  opened: boolean;
+  onClose: () => void;
+} & Pick<DrawerProps, "children">) {
   const shouldReduceMotion = useReducedMotion();
 
   return (
     <Drawer
-      opened
+      opened={opened}
       onClose={onClose}
       position="right"
       size="md"

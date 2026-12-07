@@ -439,7 +439,7 @@ const {
 } = useSearchHistory({ limit: 100, enableGrouping: true });
 ```
 
-Restoring a past search (re-running its query) is handled separately by `useHistoryRestore`, used in `MainPage` and handed to `MenuButton`, which is where the history drawer now lives:
+Restoring a past search (re-running its query) is handled separately by `useHistoryRestore`, used by both pages and handed to `MenuButton`, which is where the history drawer now lives:
 
 ```typescript
 const { restoreSearch } = useHistoryRestore(updateQuery);
@@ -542,17 +542,6 @@ Manages search history from IndexedDB:
 ```typescript
 const { searchHistory, groupedSearches, deleteEntry, togglePin } =
   useSearchHistory();
-```
-
-### useDrawerState
-
-Manages open/close state for a drawer with log entry tracking:
-
-```typescript
-const { isDrawerOpen, openDrawer, closeDrawer } = useDrawerState(
-  "User opened the menu",
-  "User closed the menu",
-);
 ```
 
 ### useScreenWakeLock
