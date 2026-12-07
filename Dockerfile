@@ -2,7 +2,7 @@ FROM node:lts-slim AS development
 
 # Renovate keeps this pin current via the customManager in renovate.json,
 # whose regex matches this exact line: keep the quoted 40-character form.
-ARG SEARXNG_COMMIT_SHA="254cb81591b13db0814f1dd2f38e20143839681a"
+ARG SEARXNG_COMMIT_SHA="41017942909eb759cf3f0ed820d7b8001582ef0a"
 
 ENV PORT=7860
 EXPOSE $PORT
