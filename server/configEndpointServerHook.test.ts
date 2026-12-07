@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("./searchToken", () => ({
   getSearchToken: () => "test-search-token",
@@ -9,9 +9,8 @@ afterEach(() => {
 });
 
 async function requestConfig() {
-  const { configEndpointServerHook } = await import(
-    "./configEndpointServerHook"
-  );
+  const { configEndpointServerHook } =
+    await import("./configEndpointServerHook");
   const use = vi.fn();
   configEndpointServerHook({ middlewares: { use } } as never);
   const handler = use.mock.calls[0][0] as (

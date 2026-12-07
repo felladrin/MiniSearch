@@ -25,7 +25,7 @@
  *   npx vitest run --config vitest.eval.config.ts answer
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { buildMessagesForGolden, type ChatMessage } from "./goldenPrompt.ts";
 import { goldenQueries } from "./goldenSet.ts";

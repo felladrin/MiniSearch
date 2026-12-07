@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { handleEnterKeyDown } from "./keyboard";
 
 function mockEvent(

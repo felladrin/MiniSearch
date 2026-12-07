@@ -2,44 +2,36 @@
   "name": "mini-search",
   "version": "1.0.0",
   "private": true,
+  "homepage": "https://felladrin-minisearch.hf.space",
+  "bugs": {
+    "url": "https://github.com/felladrin/MiniSearch/issues"
+  },
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/felladrin/MiniSearch"
   },
-  "bugs": {
-    "url": "https://github.com/felladrin/MiniSearch/issues"
-  },
-  "homepage": "https://felladrin-minisearch.hf.space",
   "type": "module",
-  "engines": {
-    "node": ">=22.12"
-  },
   "scripts": {
-    "start": "vite preview",
-    "build": "vite build",
-    "dev": "vite",
-    "lint": "biome check && tsc && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.eval.json --noEmit && knip && jscpd client server --ignore-pattern \"**/dist/**\" --threshold 0 && node scripts/architectural-linter.cjs && node scripts/doc-gardening.cjs && node scripts/documentation-validator.cjs",
-    "format": "biome check --write",
-    "format:check": "biome check",
-    "prepare": "husky",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "start": "vp preview",
+    "build": "vp build",
+    "dev": "vp dev",
+    "lint": "vp check && tsc && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.eval.json --noEmit && knip && jscpd client server --ignore-pattern \"**/dist/**\" --threshold 0 && node scripts/architectural-linter.cjs && node scripts/doc-gardening.cjs && node scripts/documentation-validator.cjs",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
+    "prepare": "vp config --no-agent",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "test:coverage": "vp test run --coverage",
     "test:e2e": "playwright test",
-    "eval": "vitest run --config vitest.eval.config.ts",
-    "eval:retrieval": "vitest run --config vitest.eval.config.ts retrieval",
-    "eval:answer": "vitest run --config vitest.eval.config.ts answer",
+    "eval": "vp test run --config vitest.eval.config.ts",
+    "eval:retrieval": "vp test run --config vitest.eval.config.ts retrieval",
+    "eval:answer": "vp test run --config vitest.eval.config.ts answer",
     "changelog-guard": "node scripts/changelog-guard.cjs",
     "license-check": "node scripts/license-check.cjs",
     "native-module-check": "node scripts/native-module-integrity.cjs",
     "wllama-catalog-check": "node scripts/wllama-catalog-check.cjs",
     "bench:wllama": "node scripts/wllama-bench/run.mjs"
-  },
-  "allowScripts": {
-    "onnxruntime-node": false,
-    "protobufjs": false,
-    "fsevents@2.3.3": true
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.0",
@@ -91,13 +83,13 @@
     "temp-dir": "^3.0.0",
     "throttleit": "^3.0.0",
     "tldts": "^7.0.25",
-    "vite": "^8.0.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "1.9.0",
     "wouter": "^3.3.0",
     "yet-another-react-lightbox": "^3.21.6",
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.1.2",
     "@playwright/test": "^1.62.1",
     "@testing-library/dom": "^10.0.0",
     "@testing-library/jest-dom": "^8.0.0",
@@ -107,19 +99,28 @@
     "@types/node": "^26.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@vitest/coverage-v8": "^5.0.0",
+    "@vitest/coverage-v8": "5.1.2",
     "fake-indexeddb": "^6.0.0",
     "globals": "^17.0.0",
-    "husky": "^9.1.7",
     "jscpd": "^5.0.0",
     "jsdom": "^31.0.0",
     "knip": "^6.0.0",
     "less": "^4.2.0",
     "typescript": "^7.0.0",
-    "vitest": "^5.0.0"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "adm-zip": "^0.6.1",
-    "deepmerge-ts": "^8.0.1"
+    "deepmerge-ts": "^8.0.1",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "allowScripts": {
+    "onnxruntime-node": false,
+    "protobufjs": false,
+    "fsevents@2.3.3": true
   }
 }

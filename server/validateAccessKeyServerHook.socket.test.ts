@@ -1,5 +1,12 @@
 import { Agent } from "node:http";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { postThroughSocket, startHookServer } from "./hookTestUtils.ts";
 
 vi.mock("hash-wasm", () => ({ argon2Verify: async () => false }));
@@ -27,9 +34,8 @@ describe("validateAccessKeyServerHook over a real socket", () => {
   beforeEach(async () => {
     originalAccessKeys = process.env.ACCESS_KEYS;
     process.env.ACCESS_KEYS = "test-key";
-    const { validateAccessKeyServerHook } = await import(
-      "./validateAccessKeyServerHook.ts"
-    );
+    const { validateAccessKeyServerHook } =
+      await import("./validateAccessKeyServerHook.ts");
     const started = await startHookServer(validateAccessKeyServerHook);
     closeServer = started.close;
     port = started.port;

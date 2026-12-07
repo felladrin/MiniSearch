@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The counters are module state that lasts for the process, and these cases
 // assert absolute values, so each one starts from a freshly imported module.

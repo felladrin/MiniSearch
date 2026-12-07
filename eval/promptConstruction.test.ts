@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { defaultSettings } from "../client/modules/settings.ts";
 import { DEFAULT_SYSTEM_PROMPT } from "../shared/defaultSystemPrompt.ts";
 import { goldenQueries } from "./goldenSet.ts";

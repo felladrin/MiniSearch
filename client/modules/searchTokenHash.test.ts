@@ -1,5 +1,5 @@
 import { argon2Verify } from "hash-wasm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockGetLastSearchTokenHash = vi.fn();
 const mockUpdateLastSearchTokenHash = vi.fn();

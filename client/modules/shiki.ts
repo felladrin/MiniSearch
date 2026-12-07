@@ -6,9 +6,8 @@ import { createShikiAdapter } from "@mantine/code-highlight";
 let availableLanguages: Set<string> | null = null;
 
 async function loadShiki() {
-  const { createHighlighter, bundledLanguages } = await import(
-    "shiki/bundle/web"
-  );
+  const { createHighlighter, bundledLanguages } =
+    await import("shiki/bundle/web");
 
   availableLanguages = new Set(Object.keys(bundledLanguages));
 

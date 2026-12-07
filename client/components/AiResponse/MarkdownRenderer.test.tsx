@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import MarkdownRenderer from "./MarkdownRenderer";
 
 // Stub the highlighter so the real markdown pipeline runs without loading

@@ -1,12 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 beforeEach(() => vi.resetModules());
 
 describe("reranking counters", () => {
   it("weights totals by reranks and results, retaining independent snapshots", async () => {
-    const { recordRerank, getRerankingStats } = await import(
-      "./rerankingSinceLastRestart.ts"
-    );
+    const { recordRerank, getRerankingStats } =
+      await import("./rerankingSinceLastRestart.ts");
     recordRerank("text", {
       considered: 10,
       kept: 2,

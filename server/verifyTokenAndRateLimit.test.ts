@@ -1,5 +1,5 @@
 import type { IncomingMessage } from "node:http";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 let mockArgon2VerifyResult = true;
 let mockIsVerifiedToken = false;
@@ -61,9 +61,8 @@ describe("verifyTokenAndRateLimit", () => {
   });
 
   it("should reject missing token", async () => {
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const result = await verifyTokenAndRateLimit(null);
     expect(result).toEqual({
       isAuthorized: false,
@@ -76,9 +75,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("should reject invalid token", async () => {
     mockArgon2VerifyResult = false;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const result = await verifyTokenAndRateLimit(makeValidHash("invalid"));
     expect(result).toEqual({
       isAuthorized: false,
@@ -91,13 +89,11 @@ describe("verifyTokenAndRateLimit", () => {
   it("refuses an already rejected token without a second argon2 verification", async () => {
     mockArgon2VerifyResult = false;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
-    const { getAuthorizationStats } = await import(
-      "./authorizationSinceLastRestart"
-    );
+    const { getAuthorizationStats } =
+      await import("./authorizationSinceLastRestart");
 
     const invalid = {
       isAuthorized: false,
@@ -124,9 +120,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("does not record a token that verifies", async () => {
     mockArgon2VerifyResult = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const { isRejectedToken } = await import("./rejectedTokens");
 
     const live = makeValidHash("live");
@@ -138,9 +133,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("does not cache a token whose verification threw, so the same token verifies on the next attempt", async () => {
     mockArgon2VerifyResult = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
     const searchToken = await import("./searchToken");
     const { isRejectedToken } = await import("./rejectedTokens");
@@ -167,9 +161,8 @@ describe("verifyTokenAndRateLimit", () => {
 
   it("does not cache a token when argon2 itself throws, as it does on an unparseable hash", async () => {
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
     const { isRejectedToken } = await import("./rejectedTokens");
     vi.mocked(hashWasm.argon2Verify)
@@ -198,9 +191,8 @@ describe("verifyTokenAndRateLimit", () => {
 
   it("refuses a token whose parameter block differs from the client's before argon2Verify runs", async () => {
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
     // A hash with inflated parameters: m=4194304 would force a multi-gigabyte
     // allocation if argon2Verify ever saw it.
@@ -219,9 +211,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("accepts a well-formed token with the client's parameters", async () => {
     mockArgon2VerifyResult = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
     const valid = makeValidHash("wellformed");
     const result = await verifyTokenAndRateLimit(valid);
@@ -231,9 +222,8 @@ describe("verifyTokenAndRateLimit", () => {
 
   it("accepts a hash produced by hash-wasm with the shared argon2 parameters", async () => {
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
     const { ARGON2_PARAMETERS } = await import("../shared/argon2Parameters.ts");
     const { argon2id } =
@@ -255,9 +245,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("should accept valid token and add to verified tokens", async () => {
     mockArgon2VerifyResult = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const valid = makeValidHash("valid");
     const result = await verifyTokenAndRateLimit(valid);
     expect(result.isAuthorized).toBe(true);
@@ -268,9 +257,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("should skip verification for already verified tokens", async () => {
     mockIsVerifiedToken = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
     const alreadyVerified = makeValidHash("alreadyverified");
     const result = await verifyTokenAndRateLimit(alreadyVerified);
@@ -281,9 +269,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("should enforce rate limiting", async () => {
     mockRateLimiterShouldFail = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const result = await verifyTokenAndRateLimit(makeValidHash("ratelimit"));
     expect(result).toEqual({
       isAuthorized: false,
@@ -297,9 +284,8 @@ describe("verifyTokenAndRateLimit", () => {
     mockArgon2VerifyResult = false;
     mockRateLimiterShouldFail = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const result = await verifyTokenAndRateLimit(makeValidHash("invalidrl"));
     expect(result).toEqual({
       isAuthorized: false,
@@ -312,9 +298,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("should not run argon2 verification when the request is already rate limited", async () => {
     mockRateLimiterShouldFail = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const hashWasm = await import("hash-wasm");
     const result = await verifyTokenAndRateLimit(makeValidHash("somelimit"));
     expect(result).toEqual({
@@ -329,9 +314,8 @@ describe("verifyTokenAndRateLimit", () => {
   it("should rate-limit requests with a missing token", async () => {
     mockRateLimiterShouldFail = true;
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const result = await verifyTokenAndRateLimit(null);
     expect(result).toEqual({
       isAuthorized: false,
@@ -386,9 +370,8 @@ describe("verifyTokenAndRateLimit", () => {
     mockRateLimiterShouldFail = false;
     vi.stubEnv("TRUST_PROXY", "true");
     vi.resetModules();
-    const { verifyTokenAndRateLimit } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit } =
+      await import("./verifyTokenAndRateLimit");
     const mockReq = makeMockRequest("192.168.1.100");
     const result = await verifyTokenAndRateLimit(
       makeValidHash("valid"),
@@ -432,9 +415,8 @@ describe("consumeRateLimitPoint", () => {
   });
 
   it("draws from the same limiter instance and key as the search path", async () => {
-    const { verifyTokenAndRateLimit, consumeRateLimitPoint } = await import(
-      "./verifyTokenAndRateLimit"
-    );
+    const { verifyTokenAndRateLimit, consumeRateLimitPoint } =
+      await import("./verifyTokenAndRateLimit");
     const mockReq = makeMockRequest("192.168.1.100");
     await verifyTokenAndRateLimit(makeValidHash("valid"), mockReq);
     await consumeRateLimitPoint(mockReq);

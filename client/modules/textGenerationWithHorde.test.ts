@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { addLogEntry } from "./logEntries";
 import {
   getSettings,
@@ -434,9 +441,8 @@ describe("textGenerationWithHorde", () => {
 
   describe("generateChatWithHorde", () => {
     it("streams partial responses to the provided callback without touching the response pubsub", async () => {
-      const { generateChatWithHorde } = await import(
-        "./textGenerationWithHorde"
-      );
+      const { generateChatWithHorde } =
+        await import("./textGenerationWithHorde");
 
       mockFetch
         .mockResolvedValueOnce(jsonResponse({ id: "gen-6" }))

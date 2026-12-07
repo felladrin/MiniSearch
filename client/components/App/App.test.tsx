@@ -1,6 +1,6 @@
 import type { ServerConfig } from "@shared/serverConfig";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { getConfig } from "@/modules/config";
 import App from "./App";
 

@@ -8,7 +8,7 @@
  *   npx vitest run --config vitest.integration.config.ts
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   getRerankerStatus,
   rerank,

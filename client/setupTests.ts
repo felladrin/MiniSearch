@@ -3,7 +3,7 @@
 // instead of silently erroring into catch blocks.
 import "fake-indexeddb/auto";
 import "@testing-library/jest-dom/vitest";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import { matchMediaStub } from "./matchMediaStub";
 
 Object.defineProperty(window, "matchMedia", {

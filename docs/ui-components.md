@@ -295,10 +295,10 @@ function SearchResultsSection() {
   const [textResults] = usePubSub(textSearchResultsPubSub);
   const [imageResults] = usePubSub(imageSearchResultsPubSub);
   const [searchState] = usePubSub(textSearchStatePubSub);
-  
+
   if (searchState === 'running') return <LoadingSkeleton />;
   if (searchState === 'failed') return <ErrorMessage />;
-  
+
   return (
     <>
       <SearchResultsList searchResults={textResults} />

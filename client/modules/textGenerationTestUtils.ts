@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 /**
  * The `./textGenerationUtilities` override shared by the per-engine generation

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // jscpd:ignore-start
 // vi.mock is hoisted above the imports, so each file registers its own mocks;

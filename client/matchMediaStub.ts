@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 /** The only media query the app's components ask about by name. */
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";

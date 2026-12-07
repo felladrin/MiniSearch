@@ -93,12 +93,13 @@ A few of MiniSearch's dependencies ship native code or WebAssembly rather than a
 
 ### Inventory
 
-| Module                    | Type                | Where it runs                         | Why it is trusted                                                                                                                |
-| ------------------------- | ------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `onnxruntime-node`        | Native (Node addon) | Server-side reranker, CPU only        | Microsoft-published ONNX Runtime; exact pin; its install script is **denied** (see below), so nothing is fetched at install time |
-| `@wllama/wllama`          | WebAssembly         | Browser inference and dictation       | Published wllama project; exact pin; no install script                                                                           |
-| `@huggingface/tokenizers` | Native (Node addon) | Server-side tokenization              | Hugging Face-published; exact pin; no install script                                                                             |
-| `hash-wasm`               | WebAssembly         | argon2id hashing (browser and server) | Widely-used, audited WASM hash library; exact pin; no install script                                                             |
+| Module                    | Type                | Where it runs                                                                            | Why it is trusted                                                                                                                |
+| ------------------------- | ------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `onnxruntime-node`        | Native (Node addon) | Server-side reranker, CPU only                                                           | Microsoft-published ONNX Runtime; exact pin; its install script is **denied** (see below), so nothing is fetched at install time |
+| `@wllama/wllama`          | WebAssembly         | Browser inference and dictation                                                          | Published wllama project; exact pin; no install script                                                                           |
+| `@huggingface/tokenizers` | Native (Node addon) | Server-side tokenization                                                                 | Hugging Face-published; exact pin; no install script                                                                             |
+| `hash-wasm`               | WebAssembly         | argon2id hashing (browser and server)                                                    | Widely-used, audited WASM hash library; exact pin; no install script                                                             |
+| `vite-plus`               | Native CLI (Rust)   | Development tooling; the production image starts its preview server through `vp preview` | Published by VoidZero (the Vite team); exact pin; no install script; the binary serves the preview server and the dev toolchain  |
 
 ### What is verified at install
 

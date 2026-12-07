@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 describe("rejectedTokens", () => {
   beforeEach(() => {
@@ -6,9 +6,8 @@ describe("rejectedTokens", () => {
   });
 
   it("refuses a token it recorded and nothing else", async () => {
-    const { addRejectedToken, isRejectedToken } = await import(
-      "./rejectedTokens"
-    );
+    const { addRejectedToken, isRejectedToken } =
+      await import("./rejectedTokens");
 
     expect(isRejectedToken("a")).toBe(false);
     addRejectedToken("a");
@@ -17,9 +16,8 @@ describe("rejectedTokens", () => {
   });
 
   it("counts each distinct token once, however often it is recorded", async () => {
-    const { addRejectedToken, getRejectedTokenCount } = await import(
-      "./rejectedTokens"
-    );
+    const { addRejectedToken, getRejectedTokenCount } =
+      await import("./rejectedTokens");
 
     addRejectedToken("a");
     addRejectedToken("a");

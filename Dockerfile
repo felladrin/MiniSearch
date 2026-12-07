@@ -121,9 +121,9 @@ COPY --chown=${USERNAME}:${USERNAME} . .
 # git then treats every command as fatal, including `config --global`.
 # Dev-only packages (the native TypeScript compiler, Playwright, Vitest, ...)
 # are build-time tools the running server never loads; pruning them keeps
-# advisory surface out of the shipped image. `vite` and the plugins it loads
-# at preview time stay because `npm start` runs `vite preview` and the server
-# hooks load with the config.
+# advisory surface out of the shipped image. `vite-plus` stays in the
+# dependencies because the server starts through `vp preview`, and the `vite`
+# alias carries no CLI binary; the server hooks load with the config.
 RUN git config --global --add safe.directory ${APP_DIR} 2>/dev/null || true; \
   { git rev-parse --short HEAD >/dev/null 2>&1 || [ -f .source-commit ]; } || \
   echo "WARNING: no usable git repository and no .source-commit in the build context, so the app will report an empty commit hash."; \
@@ -139,7 +139,7 @@ CMD ["(cd /usr/local/searxng/searxng-src && /usr/local/searxng/searxng-venv/bin/
 # The published image is this last stage. The running server never calls npm,
 # and npm's bundled tree carries flagged packages whose fixes npm's own
 # version ranges reject (glob 13 needs 14.0.6 for CVE-2026-137196), so npm is
-# removed here and the server starts through vite directly. The development
+# removed here and the server starts through the vp CLI directly. The development
 # stage above keeps npm for `docker compose` (`npm run dev`, `npm run lint`).
 FROM development AS production
 
@@ -151,4 +151,4 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 USER ${USERNAME}
 
-CMD ["(cd /usr/local/searxng/searxng-src && /usr/local/searxng/searxng-venv/bin/python -m searx.webapp > /dev/null 2>&1) & node_modules/.bin/vite preview --host"]
+CMD ["(cd /usr/local/searxng/searxng-src && /usr/local/searxng/searxng-venv/bin/python -m searx.webapp > /dev/null 2>&1) & node_modules/.bin/vp preview --host"]

@@ -1,5 +1,12 @@
 import type { SearchTimeRange } from "@shared/searchTimeRange";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { invalidateConfig } from "./config";
 import { addLogEntry } from "./logEntries";
 import * as searchModule from "./search";

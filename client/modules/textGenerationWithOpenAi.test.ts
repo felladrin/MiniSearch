@@ -2,7 +2,7 @@ import {
   listOpenAiCompatibleModels,
   selectRandomModel,
 } from "@shared/openaiModels";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { addLogEntry } from "@/modules/logEntries";
 import {
   getSettings,
@@ -137,9 +137,8 @@ describe("textGenerationWithOpenAi", () => {
       });
 
       try {
-        const { generateTextWithOpenAi } = await import(
-          "./textGenerationWithOpenAi"
-        );
+        const { generateTextWithOpenAi } =
+          await import("./textGenerationWithOpenAi");
         const answer = generateTextWithOpenAi();
         await vi.waitFor(() => expect(streams).toHaveLength(1));
 
@@ -191,9 +190,8 @@ describe("textGenerationWithOpenAi", () => {
     });
 
     it("asks the server for the token usage of the stream", async () => {
-      const { generateTextWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateTextWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
       mockFetch.mockResolvedValueOnce(
         sseResponse([{ choices: [{ delta: { content: "Hello" } }] }]),
       );
@@ -212,9 +210,8 @@ describe("textGenerationWithOpenAi", () => {
     });
 
     it("streams a text response and updates state", async () => {
-      const { generateTextWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateTextWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       mockFetch.mockResolvedValueOnce(
         sseResponse([{ choices: [{ delta: { content: "Hello" } }] }]),
@@ -231,9 +228,8 @@ describe("textGenerationWithOpenAi", () => {
     });
 
     it("wraps reasoning content with the configured markers ahead of the text", async () => {
-      const { generateTextWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateTextWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       mockFetch.mockResolvedValueOnce(
         sseResponse([
@@ -254,9 +250,8 @@ describe("textGenerationWithOpenAi", () => {
 
   describe("generateChatWithOpenAi", () => {
     it("resolves with the generated text and streams it to the callback", async () => {
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       mockFetch.mockResolvedValueOnce(
         sseResponse([{ choices: [{ delta: { content: "Hello" } }] }]),
@@ -274,9 +269,8 @@ describe("textGenerationWithOpenAi", () => {
     });
 
     it("throws once generation is interrupted", async () => {
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       mockFetch.mockResolvedValueOnce(
         sseResponse([
@@ -317,9 +311,8 @@ describe("textGenerationWithOpenAi", () => {
         ]);
       });
 
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
       const result = await generateChatWithOpenAi(
         [{ role: "user", content: "Hi" }],
         vi.fn(),
@@ -333,9 +326,8 @@ describe("textGenerationWithOpenAi", () => {
     });
 
     it("keeps the content already streamed when the stream is truncated", async () => {
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       mockFetch.mockResolvedValueOnce(
         sseResponse([{ choices: [{ delta: { content: "partial" } }] }], {
@@ -361,9 +353,8 @@ describe("textGenerationWithOpenAi", () => {
       mockFetch.mockResolvedValueOnce(
         sseResponse([{ choices: [{ delta: { content: "Hello" } }] }]),
       );
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       await expect(
         generateChatWithOpenAi(
@@ -383,9 +374,8 @@ describe("textGenerationWithOpenAi", () => {
         fetchSignals.push(init?.signal);
         return Promise.resolve(stream.response);
       });
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       const first = generateChatWithOpenAi(
         [{ role: "user", content: "First" }],
@@ -420,9 +410,8 @@ describe("textGenerationWithOpenAi", () => {
         stream = heldOpenSseResponse(init);
         return Promise.resolve(stream.response);
       });
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
       const controller = new AbortController();
 
       const chat = generateChatWithOpenAi(
@@ -450,9 +439,8 @@ describe("textGenerationWithOpenAi", () => {
         sseResponse([{ error: { message: "model overloaded" } }]),
       );
 
-      const { generateChatWithOpenAi } = await import(
-        "./textGenerationWithOpenAi"
-      );
+      const { generateChatWithOpenAi } =
+        await import("./textGenerationWithOpenAi");
 
       await expect(
         generateChatWithOpenAi([{ role: "user", content: "Hi" }], vi.fn()),

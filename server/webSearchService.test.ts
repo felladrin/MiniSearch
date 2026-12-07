@@ -6,7 +6,7 @@ import {
   it,
   type MockedFunction,
   vi,
-} from "vitest";
+} from "vite-plus/test";
 import { startLogCapture } from "./logCapture";
 import { mockResponse } from "./mockResponse";
 import {

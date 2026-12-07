@@ -76,9 +76,8 @@ const inferenceStrategyLoaders: Record<
   () => Promise<InferenceStrategy>
 > = {
   openai: async () => {
-    const { generateTextWithOpenAi, generateChatWithOpenAi } = await import(
-      "./textGenerationWithOpenAi"
-    );
+    const { generateTextWithOpenAi, generateChatWithOpenAi } =
+      await import("./textGenerationWithOpenAi");
     return {
       generateText: generateTextWithOpenAi,
       generateChat: generateChatWithOpenAi,
@@ -93,18 +92,16 @@ const inferenceStrategyLoaders: Record<
     };
   },
   horde: async () => {
-    const { generateTextWithHorde, generateChatWithHorde } = await import(
-      "./textGenerationWithHorde"
-    );
+    const { generateTextWithHorde, generateChatWithHorde } =
+      await import("./textGenerationWithHorde");
     return {
       generateText: generateTextWithHorde,
       generateChat: generateChatWithHorde,
     };
   },
   browser: async () => {
-    const { generateTextWithWllama, generateChatWithWllama } = await import(
-      "./textGenerationWithWllama"
-    );
+    const { generateTextWithWllama, generateChatWithWllama } =
+      await import("./textGenerationWithWllama");
     return {
       generateText: generateTextWithWllama,
       generateChat: generateChatWithWllama,

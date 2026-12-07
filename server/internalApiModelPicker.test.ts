@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../shared/openaiModels.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../shared/openaiModels.ts")>()),

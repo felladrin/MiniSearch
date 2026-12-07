@@ -1,5 +1,12 @@
 import { Agent, request } from "node:http";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { postThroughSocket, startHookServer } from "./hookTestUtils.ts";
 
 vi.mock("./handleTokenVerification.ts", () => ({
@@ -28,9 +35,8 @@ describe("internalApiEndpointServerHook over a real socket", () => {
     // error.
     vi.stubEnv("INTERNAL_OPENAI_COMPATIBLE_API_BASE_URL", undefined);
     vi.stubEnv("INTERNAL_OPENAI_COMPATIBLE_API_KEY", undefined);
-    const { internalApiEndpointServerHook } = await import(
-      "./internalApiEndpointServerHook.ts"
-    );
+    const { internalApiEndpointServerHook } =
+      await import("./internalApiEndpointServerHook.ts");
     const started = await startHookServer(internalApiEndpointServerHook);
     closeServer = started.close;
     port = started.port;

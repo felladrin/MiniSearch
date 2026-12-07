@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { addLogEntry } from "./logEntries";
 
 vi.mock("./logEntries", () => ({
@@ -41,9 +41,8 @@ function expectUnusableStoredValue(
 
 describe("PubSub localStorage persistence", () => {
   it("updates query suggestions and persists to localStorage", async () => {
-    const { updateQuerySuggestions, getQuerySuggestions } = await import(
-      "./pubSub"
-    );
+    const { updateQuerySuggestions, getQuerySuggestions } =
+      await import("./pubSub");
     expect(getQuerySuggestions()).toEqual([]);
     const newSuggestions = ["apple", "banana"];
     updateQuerySuggestions(newSuggestions);

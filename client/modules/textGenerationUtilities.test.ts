@@ -1,5 +1,5 @@
 import gptTokenizer from "gpt-tokenizer";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { handleExcerptRequest } from "./pageExcerptWorker";
 import type {
   WorkerRequest,

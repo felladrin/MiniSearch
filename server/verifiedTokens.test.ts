@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 describe("verifiedTokens", () => {
   beforeEach(() => {
@@ -11,9 +18,8 @@ describe("verifiedTokens", () => {
   });
 
   it("counts each distinct token once regardless of repeat requests", async () => {
-    const { addVerifiedToken, getVerifiedTokensAmount } = await import(
-      "./verifiedTokens"
-    );
+    const { addVerifiedToken, getVerifiedTokensAmount } =
+      await import("./verifiedTokens");
 
     addVerifiedToken("a");
     addVerifiedToken("a");
@@ -38,9 +44,8 @@ describe("verifiedTokens", () => {
   });
 
   it("counts a returning session again after its token was evicted", async () => {
-    const { addVerifiedToken, getVerifiedTokensAmount } = await import(
-      "./verifiedTokens"
-    );
+    const { addVerifiedToken, getVerifiedTokensAmount } =
+      await import("./verifiedTokens");
 
     addVerifiedToken("returning");
     vi.advanceTimersByTime(31 * 60_000);
@@ -50,9 +55,8 @@ describe("verifiedTokens", () => {
   });
 
   it("keeps an actively-used token alive across the idle window", async () => {
-    const { addVerifiedToken, isVerifiedToken } = await import(
-      "./verifiedTokens"
-    );
+    const { addVerifiedToken, isVerifiedToken } =
+      await import("./verifiedTokens");
 
     addVerifiedToken("active");
     // Refresh before each cleanup tick so the token is never idle long enough.

@@ -1,5 +1,5 @@
 import gptTokenizer from "gpt-tokenizer";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { allocatePageExcerpts } from "./pageExcerptAllocation";
 
 describe("allocatePageExcerpts", () => {

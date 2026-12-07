@@ -1,11 +1,5 @@
 import { createPubSub } from "create-pubsub";
-import { addLogEntry } from "./logEntries";
-import * as safeStorage from "./safeStorage";
-import {
-  coerceNumericSettings,
-  defaultSettings,
-  SETTINGS_STORAGE_KEY,
-} from "./settings";
+
 import type {
   ImageSearchResults,
   PageContents,
@@ -14,6 +8,14 @@ import type {
   TextGenerationState,
   TextSearchResults,
 } from "./types";
+
+import { addLogEntry } from "./logEntries";
+import * as safeStorage from "./safeStorage";
+import {
+  coerceNumericSettings,
+  defaultSettings,
+  SETTINGS_STORAGE_KEY,
+} from "./settings";
 
 /**
  * Whether two values share the same JSON top-level kind (array, null, or a
