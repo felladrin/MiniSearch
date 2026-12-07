@@ -239,11 +239,11 @@ export default function HistoryDrawer({
     return (
       <Drawer
         {...drawerProps}
-        position="left"
+        position="right"
         size="md"
         title="Search History"
         transitionProps={{
-          transition: "slide-right",
+          transition: "slide-left",
           duration: shouldReduceMotion ? 0 : 250,
           timingFunction: "ease-out",
         }}
@@ -264,7 +264,7 @@ export default function HistoryDrawer({
   return (
     <Drawer
       {...drawerProps}
-      position="left"
+      position="right"
       size="md"
       title={
         <Group gap="xs">
@@ -272,7 +272,7 @@ export default function HistoryDrawer({
         </Group>
       }
       transitionProps={{
-        transition: "slide-right",
+        transition: "slide-left",
         duration: shouldReduceMotion ? 0 : 250,
         timingFunction: "ease-out",
       }}

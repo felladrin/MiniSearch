@@ -93,6 +93,32 @@ describe("the settings forms", () => {
     });
   });
 
+  it("toggles the AI response from the search section", () => {
+    render(
+      <MantineProvider env="test">
+        <SearchSettingsMenu />
+      </MantineProvider>,
+    );
+
+    openSearchSettings();
+    toggle(/AI Response/);
+
+    expect(getSettings()).toMatchObject({ enableAiResponse: true });
+  });
+
+  it("shows the AI response state another writer set", () => {
+    render(
+      <MantineProvider env="test">
+        <SearchSettingsMenu />
+      </MantineProvider>,
+    );
+
+    openSearchSettings();
+    act(() => updateSettings({ ...getSettings(), enableAiResponse: true }));
+
+    expect(screen.getByRole("switch", { name: /AI Response/ })).toBeChecked();
+  });
+
   it("writes the time range chosen in the search section", () => {
     render(
       <MantineProvider env="test">

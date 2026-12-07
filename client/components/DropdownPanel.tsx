@@ -1,4 +1,4 @@
-import { Box, Divider, Popover, Stack } from "@mantine/core";
+import { Box, Popover, Stack } from "@mantine/core";
 import type { ReactNode } from "react";
 
 /**
@@ -63,12 +63,7 @@ export default function DropdownPanel({
               {item.control}
             </Box>
           ))}
-          {footer && (
-            <>
-              <Divider />
-              {footer}
-            </>
-          )}
+          {footer}
         </Stack>
       </Popover.Dropdown>
     </Popover>
