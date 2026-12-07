@@ -1,11 +1,11 @@
 import { MantineProvider } from "@mantine/core";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import SearchSettingsMenu from "@/components/Search/Form/SearchSettingsMenu";
 import { settingsPubSub } from "@/modules/pubSub";
 import { defaultSettings } from "@/modules/settings";
 import AISettingsForm from "./AISettings/AISettingsForm";
 import InterfaceSettingsForm from "./InterfaceSettingsForm";
-import SearchSettingsForm from "./SearchSettingsForm";
 
 vi.mock("@/modules/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/modules/config")>();
@@ -13,6 +13,11 @@ vi.mock("@/modules/config", async (importOriginal) => {
 });
 
 const [updateSettings, , getSettings] = settingsPubSub;
+
+/** Opens the search settings panel, so its controls can be reached. */
+function openSearchSettings() {
+  fireEvent.click(screen.getByRole("button", { name: "Search settings" }));
+}
 
 function toggle(name: RegExp) {
   fireEvent.click(screen.getByRole("switch", { name }));
@@ -36,7 +41,7 @@ function pickTimeRange(label: string) {
  * reader has to search it.
  */
 function pickLanguage(search: string, label: string) {
-  const select = screen.getByRole("combobox", { name: /search language/i });
+  const select = screen.getByRole("combobox", { name: /^language$/i });
   fireEvent.mouseDown(select);
   fireEvent.click(select);
   fireEvent.change(select, { target: { value: search } });
@@ -47,20 +52,21 @@ function pickLanguage(search: string, label: string) {
   fireEvent.click(within(listbox).getByText(label));
 }
 
-describe("the menu's settings forms", () => {
+describe("the settings forms", () => {
   beforeEach(() => {
     updateSettings(defaultSettings);
   });
 
   it("keep a change made in one section when another section changes", () => {
     render(
-      <MantineProvider>
-        <SearchSettingsForm />
+      <MantineProvider env="test">
+        <SearchSettingsMenu />
         <InterfaceSettingsForm />
       </MantineProvider>,
     );
 
-    toggle(/Text Search/);
+    openSearchSettings();
+    toggle(/Text results/);
     toggle(/Enter to Submit/);
 
     expect(getSettings()).toMatchObject({
@@ -71,7 +77,7 @@ describe("the menu's settings forms", () => {
 
   it("keep a setting another writer changed while the AI form is open", () => {
     render(
-      <MantineProvider>
+      <MantineProvider env="test">
         <AISettingsForm />
       </MantineProvider>,
     );
@@ -89,11 +95,12 @@ describe("the menu's settings forms", () => {
 
   it("writes the time range chosen in the search section", () => {
     render(
-      <MantineProvider>
-        <SearchSettingsForm />
+      <MantineProvider env="test">
+        <SearchSettingsMenu />
       </MantineProvider>,
     );
 
+    openSearchSettings();
     expect(screen.getByRole("combobox", { name: /time range/i })).toHaveValue(
       "Anytime",
     );
@@ -105,14 +112,15 @@ describe("the menu's settings forms", () => {
 
   it("writes the language chosen in the search section", () => {
     render(
-      <MantineProvider>
-        <SearchSettingsForm />
+      <MantineProvider env="test">
+        <SearchSettingsMenu />
       </MantineProvider>,
     );
 
-    expect(
-      screen.getByRole("combobox", { name: /search language/i }),
-    ).toHaveValue("Browser language");
+    openSearchSettings();
+    expect(screen.getByRole("combobox", { name: /^language$/i })).toHaveValue(
+      "Browser language",
+    );
 
     pickLanguage("portug", "Português (Brasil)");
 

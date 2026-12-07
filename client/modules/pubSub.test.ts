@@ -68,11 +68,11 @@ describe("PubSub localStorage persistence", () => {
   });
 
   it("falls back to the default and drops the value when the stored JSON is corrupted", async () => {
-    localStorage.setItem("menuExpandedAccordions", "{not valid json");
-    const { menuExpandedAccordionsPubSub } = await import("./pubSub");
+    localStorage.setItem("querySuggestions", "{not valid json");
+    const { getQuerySuggestions } = await import("./pubSub");
     expectUnusableStoredValue(
-      "menuExpandedAccordions",
-      () => menuExpandedAccordionsPubSub[2](),
+      "querySuggestions",
+      () => getQuerySuggestions(),
       [],
     );
   });
@@ -88,11 +88,11 @@ describe("PubSub localStorage persistence", () => {
   });
 
   it("falls back to the default and drops the value when the stored value is empty", async () => {
-    localStorage.setItem("menuExpandedAccordions", "");
-    const { menuExpandedAccordionsPubSub } = await import("./pubSub");
+    localStorage.setItem("querySuggestions", "");
+    const { getQuerySuggestions } = await import("./pubSub");
     expectUnusableStoredValue(
-      "menuExpandedAccordions",
-      () => menuExpandedAccordionsPubSub[2](),
+      "querySuggestions",
+      () => getQuerySuggestions(),
       [],
     );
   });
@@ -234,11 +234,10 @@ describe("settings hydration merges the stored profile into the defaults", () =>
 
   it("leaves an array store exactly as stored", async () => {
     const stored = JSON.stringify(["ai", "history"]);
-    localStorage.setItem("menuExpandedAccordions", stored);
-    const { menuExpandedAccordionsPubSub } = await import("./pubSub");
-    const [, , getMenuExpandedAccordions] = menuExpandedAccordionsPubSub;
-    expect(getMenuExpandedAccordions()).toEqual(["ai", "history"]);
-    expect(localStorage.getItem("menuExpandedAccordions")).toBe(stored);
+    localStorage.setItem("querySuggestions", stored);
+    const { getQuerySuggestions } = await import("./pubSub");
+    expect(getQuerySuggestions()).toEqual(["ai", "history"]);
+    expect(localStorage.getItem("querySuggestions")).toBe(stored);
   });
 
   it("does not write the hydrated value back to storage", async () => {

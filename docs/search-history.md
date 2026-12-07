@@ -83,12 +83,11 @@ Alongside the history database, MiniSearch uses a separate `SearchCacheDatabase`
 
 Lightweight state persisted via `createLocalStoragePubSub`:
 
-| Key                      | Type       | Default           | Purpose                    |
-| ------------------------ | ---------- | ----------------- | -------------------------- |
-| `settings`               | `Settings` | `defaultSettings` | App configuration          |
-| `querySuggestions`       | `string[]` | `[]`              | Search suggestion pool     |
-| `lastSearchTokenHash`    | `string`   | `""`              | Cached security token hash |
-| `menuExpandedAccordions` | `string[]` | `[]`              | Menu UI state              |
+| Key                   | Type       | Default           | Purpose                    |
+| --------------------- | ---------- | ----------------- | -------------------------- |
+| `settings`            | `Settings` | `defaultSettings` | App configuration          |
+| `querySuggestions`    | `string[]` | `[]`              | Search suggestion pool     |
+| `lastSearchTokenHash` | `string`   | `""`              | Cached security token hash |
 
 ## Performance Measurement
 

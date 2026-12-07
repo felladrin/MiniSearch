@@ -510,7 +510,6 @@ Lightweight state persisted across sessions via `createLocalStoragePubSub` patte
 - `settings`: Application preferences (inference type, model, UI options)
 - `querySuggestions`: Shuffled search suggestion pool
 - `lastSearchTokenHash`: Cached security token hash
-- `menuExpandedAccordions`: UI state for settings menu sections
 
 ## Application Bootstrap Flow
 

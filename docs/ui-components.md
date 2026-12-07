@@ -40,7 +40,7 @@ Some state must survive page reloads. The `createLocalStoragePubSub` helper wrap
 1. **Hydration** — On first call, reads existing value from `localStorage` via `localStorage.getItem(key)`. If a stored JSON string is found, it is parsed and used as the initial value; otherwise the default value is used
 2. **Persistence** — A subscriber is immediately registered on the inner PubSub that calls `localStorage.setItem` with the JSON-serialized new value on every state change
 
-Channels using this pattern: `settingsPubSub`, `querySuggestionsPubSub`, `lastSearchTokenHashPubSub`, `menuExpandedAccordionsPubSub`.
+Channels using this pattern: `settingsPubSub`, `querySuggestionsPubSub`, `lastSearchTokenHashPubSub`.
 
 ### Throttling High-Frequency Updates
 
@@ -96,10 +96,9 @@ All state channels are defined in `client/modules/pubSub.ts`:
 | `suppressNextFollowUpPubSub`     | `boolean`                                              | One-shot flag set when restoring a saved AI response from history so the restored answer skips follow-up generation; cleared on first read by `ChatInterface` (cancelling any in-flight follow-up) and reset by `searchAndRespond`                                                                                                                                                                                                                                                                                                                                                                                                                                        | ChatInterface, ChatInputArea            |
 | `isRestoringFromHistoryPubSub`   | `boolean`                                              | History restoration in progress                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | SearchForm, components                  |
 | `chatSessionPubSub`              | `number`                                               | Bumped when a history restore switches to another search; `AiResponseSection` keys `ChatInterface` on it, so the old chat unmounts, which aborts its follow-up and drops its pending suggestion                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | AiResponseSection, useHistoryRestore    |
-| `menuExpandedAccordionsPubSub`   | `string[]`                                             | Expanded menu accordion IDs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | MenuDrawer                              |
 | `querySuggestionsPubSub`         | `string[]`                                             | Query suggestions history                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | SearchForm                              |
 | `lastSearchTokenHashPubSub`      | `string`                                               | Hash of last search token                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Security/validation                     |
-| `logEntriesPubSub`               | `LogEntry[]`                                           | Application log entries                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | LogsModal, ShowLogsButton               |
+| `logEntriesPubSub`               | `LogEntry[]`                                           | Application log entries                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | LogsModal, MenuButton                   |
 
 ## Component Hierarchy
 
@@ -110,18 +109,18 @@ App
     ├── SearchForm
     │   ├── clear button (floats inside the query field, left of the microphone)
     │   ├── DictationButton (floats inside the query field, at its right end)
-    │   ├── QuickSettingsMenu (popover opened from the button row)
-    │   │   ├── HistoryButton
-    │   │   │   └── HistoryDrawer (lazy-loaded)
-    │   │   └── time range Select
-    │   └── MenuButton
-    │       └── MenuDrawer
-    │           ├── AISettingsForm
-    │           ├── SearchSettingsForm
-    │           ├── InterfaceSettingsForm
-    │           ├── HistorySettings
-    │           ├── VoiceSettingsForm
-    │           └── ActionsForm
+    │   └── SearchSettingsMenu (popover opened from the button row)
+    │       └── results limit, time range, language, text and image switches
+    ├── MenuButton (popover opened from the button row)
+    │   └── MenuDrawers (lazy-loaded, one per menu item)
+    │       ├── AISettingsForm
+    │       ├── InterfaceSettingsForm
+    │       ├── VoiceSettingsForm
+    │       ├── HistoryDrawer
+    │       │   └── HistorySettings (its own tab)
+    │       ├── AppDataDrawer
+    │       │   └── ClearDataButton
+    │       └── LogsModal
     ├── SearchResultsSection
     │   ├── TextSearchResults
     │   │   └── SearchResultsList
@@ -178,9 +177,9 @@ pointer. The clear button floats in the same element, to the microphone's
 left, and shows only while there is text; the space it takes is reserved even
 when it is hidden, so the text does not reflow under it.
 
-The button row keeps only `QuickSettingsMenu`, `Search` and whatever the page
-adds (`MenuButton`). Everything else that used to sit there lives in the quick
-settings panel.
+The button row keeps only `SearchSettingsMenu`, `Search` and whatever the page
+adds (`MenuButton`). Everything else that used to sit there lives in a panel of
+its own.
 
 **Logic:**
 
@@ -209,7 +208,7 @@ function SearchForm({ query, updateQuery, additionalButtons }: SearchFormProps) 
         onChange={(e) => setState((prev) => ({ ...prev, textAreaValue: e.target.value }))}
       />
       <Group gap="xs">
-        <QuickSettingsMenu items={quickSettingsItems} />
+        <SearchSettingsMenu />
         <Button type="submit" size="xs" variant="default" flex={1}>
           Search
         </Button>
@@ -220,23 +219,31 @@ function SearchForm({ query, updateQuery, additionalButtons }: SearchFormProps) 
 }
 ```
 
-### QuickSettingsMenu (`client/components/Search/Form/QuickSettingsMenu.tsx`)
+### SearchSettingsMenu (`client/components/Search/Form/SearchSettingsMenu.tsx`)
 
-**Responsibility:** Holds the search options that are not used on every search, behind one button
+**Responsibility:** Holds every search option, behind one button next to Search
 
-A `Popover` whose anchor is an icon button labelled "Quick settings". Pressing
+A `Popover` whose anchor is an icon button labelled "Search settings". Pressing
 it shows the panel; pressing it again, clicking outside, or pressing Escape
 hides it. `Popover` rather than `Collapse` because the panel must not shove the
 answer down while it is being read, and rather than `Menu` because its rows
-hold controls (a `Select`, a button that opens a drawer), not menu items.
+hold controls, not menu items.
 
-**Props:**
+It holds the settings a search reads: the results limit, the time range, the
+language, and the text and image switches. They are the ones the menu's Search
+Settings section held, kept to their labels, because the panel is a quick stop
+over the results and not a place to read. Each is built with
+`useSettingsForm`, so a change writes only the key that changed.
 
-- `items: QuickSettingsItem[]` — each one `{ id, control, closeOnAction? }`, one option per entry. A new option is one more entry in the list the caller passes; `closeOnAction` closes the panel when that option is used, which is what a control opening a modal of its own needs
+### DropdownPanel (`client/components/DropdownPanel.tsx`)
 
-The search bar passes History and the time range today. `HistoryButton` only
-appears while `enableHistory` is on, so the row is left out entirely rather
-than shown empty.
+**Responsibility:** The panel both dropdowns open
+
+The `Popover` itself: the anchor, the panel that stays mounted while hidden (so
+an item can open a drawer of its own without losing it), the rows, and an
+optional footer. The caller owns the open state, the trigger and the logging.
+
+- `items: DropdownPanelItem[]` — each one `{ id, control, closeOnAction? }`, one option per entry. A new option is one more entry in the list the caller passes; `closeOnAction` closes the panel when that option is used, which is what a control opening a drawer or a modal of its own needs
 
 ### DictationButton (`client/components/DictationButton.tsx`)
 
@@ -373,18 +380,27 @@ function AiResponseSection() {
 }
 ```
 
-### MenuDrawer (`client/components/Pages/Main/Menu/`)
+### MenuButton (`client/components/Pages/Main/Menu/MenuButton.tsx`)
 
-**Responsibility:** Application settings UI
+**Responsibility:** The app's settings and data, behind one dropdown
 
-**Sub-components:**
+A `DropdownPanel` anchored on the `Menu` button, listing what it opens:
 
-- **AISettingsForm:** Model selection, inference type, reasoning markers (sampling parameters such as temperature are hardcoded, not user-configurable)
-- **SearchSettingsForm:** Result limits, image search toggle
-- **InterfaceSettingsForm:** UI preferences
-- **HistorySettings:** Retention days, max entries
-- **VoiceSettingsForm:** Dictation toggle, on-device dictation model toggle, text-to-speech engine and voice selection
-- **ActionsForm:** Data management actions
+- **AI Settings** — `AISettingsForm`: model selection, inference type, reasoning markers (sampling parameters such as temperature are hardcoded, not user-configurable)
+- **Interface Settings** — `InterfaceSettingsForm`: UI preferences
+- **Voice Settings** — `VoiceSettingsForm`: dictation toggle, on-device dictation model toggle, text-to-speech engine and voice selection
+- **Search History** — `HistoryDrawer`, which carries `HistorySettings` (retention days, max entries) as its own tab
+- **App Data** — `AppDataDrawer`: what the browser holds (`client/modules/storedDataStats.ts`) and `ClearDataButton`
+- **App Logs** — `LogsModal`
+
+The search settings are not here: they live in `SearchSettingsMenu`, next to
+the Search button, because they are what a search reads.
+
+The app's name, version and the GitHub link, which used to head the menu
+drawer, sit in the panel's footer.
+
+`MenuDrawers` is the one lazy module behind all six items, so opening the menu
+loads a single chunk, as the old drawer did.
 
 **PubSub:**
 
@@ -423,10 +439,10 @@ const {
 } = useSearchHistory({ limit: 100, enableGrouping: true });
 ```
 
-Restoring a past search (re-running its query) is handled separately by `useHistoryRestore`, used in `SearchForm`:
+Restoring a past search (re-running its query) is handled separately by `useHistoryRestore`, used in `MainPage` and handed to `MenuButton`, which is where the history drawer now lives:
 
 ```typescript
-const { restoreSearch } = useHistoryRestore(updateQuery, textAreaRef);
+const { restoreSearch } = useHistoryRestore(updateQuery);
 ```
 
 `restoreSearch` marks the entry's query as handled in `modules/autoSearch.ts` before it changes the URL, the same mark the URL auto-search and a submit set, so an entry that restores empty (a failed search, zero results with AI off, an abandoned search) does not fall through to the URL auto-search and get a duplicate history entry.

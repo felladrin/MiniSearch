@@ -106,15 +106,19 @@ Need to:
 - `client/components/DictationButton.tsx` - Microphone control shared by the search field and the chat follow-up field
 - `client/components/App/` - Application shell with error boundaries
 - `client/components/Search/Form/` - Search input and form
+- `client/components/Search/Form/SearchSettingsMenu.tsx` - The search settings panel next to the Search button
+- `client/modules/storedDataStats.ts` - Reads what the app holds in the browser, for the App Data drawer
 - `client/components/Search/Results/` - Textual and graphical results display
 - `client/components/Search/History/` - History drawer and button
 - `client/components/AiResponse/` - AI response display and chat interface
 - `client/components/Pages/Main/` - Main page layout
-- `client/components/Pages/Main/Menu/` - Settings drawers (AI, Search, Interface, History, Voice, Actions)
+- `client/components/Pages/Main/Menu/` - The Menu dropdown and the drawers its items open (AI, Interface, Voice settings, Search History, App Data, App Logs)
+- `client/components/Pages/Main/Menu/AppDataDrawer.tsx` - What the browser holds, and the button that clears it
+- `client/components/DropdownPanel.tsx` - The popover panel both the search settings and the menu open
 - `client/components/Pages/AccessPage.tsx` - Access key validation page
 - `client/components/Analytics/SearchStats.tsx` - Search analytics cards
 - `client/components/Logs/` - Application logging modal
-- `client/components/Settings/HistorySettings.tsx` - History configuration UI
+- `client/components/Settings/HistorySettings.tsx` - History configuration UI, a tab of the history drawer
 
 ### Client Modules
 

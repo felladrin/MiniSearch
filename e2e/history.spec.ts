@@ -13,11 +13,11 @@ function settledSearch(page: Page) {
 }
 
 async function openHistoryDrawer(page: Page) {
-  await page.getByRole("button", { name: "Quick settings" }).click();
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: "Search History" }).click();
   await expect(page.getByRole("tab", { name: "History" })).toBeVisible();
-  // Scoped by name because the quick settings panel is a dialog too, and it is
-  // still leaving the page while the drawer opens.
+  // Scoped by name because the menu panel is a dialog too, and it is still
+  // leaving the page while the drawer opens.
   // Scope to the drawer so the query text is matched against the entry card,
   // not the search textarea (whose value is the same query).
   return page.getByRole("dialog", { name: "Search History" });
