@@ -2,6 +2,7 @@ import { Container, Stack, VisuallyHidden } from "@mantine/core";
 import { usePubSub } from "create-pubsub/react";
 import { lazy, Suspense } from "react";
 import SearchForm from "@/components/Search/Form/SearchForm";
+import { useHistoryRestore } from "@/hooks/useHistoryRestore";
 import {
   imageSearchStatePubSub,
   queryPubSub,
@@ -29,6 +30,9 @@ export default function MainPage() {
   const [imageSearchState] = usePubSub(imageSearchStatePubSub);
   const [textGenerationState] = usePubSub(textGenerationStatePubSub);
   const [settings, setSettings] = usePubSub(settingsPubSub);
+  // The menu's Search History item restores a search into this page, which is
+  // where the search field used to offer it.
+  const { restoreSearch } = useHistoryRestore(updateQuery);
 
   const isQueryEmpty = query.length === 0;
 
@@ -50,7 +54,7 @@ export default function MainPage() {
             <SearchForm
               query={query}
               updateQuery={updateQuery}
-              additionalButtons={<MenuButton />}
+              additionalButtons={<MenuButton onSearchSelect={restoreSearch} />}
             />
             {settings.showEnableAiResponsePrompt && (
               <Suspense>

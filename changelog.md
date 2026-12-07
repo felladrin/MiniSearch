@@ -2,6 +2,14 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-07
+
+- The search bar's settings button is now "Search settings", and it holds every search option: results limit, time range, language, and the text and image switches. Those five used to sit in the menu's Search Settings section, each under a paragraph of explanation; here they are labels only, since the panel is a quick stop before pressing Search. History left this panel for the menu.
+- The Menu button no longer opens a drawer of accordion sections. It opens a dropdown, and each section is an item that opens its own drawer: AI Settings, Interface Settings, Voice Settings, Search History, App Data and App Logs. The Actions section is gone: clearing your data is now App Data, and the log is App Logs.
+- The history settings moved into the history drawer, as a "Settings" tab next to History and Analytics. They are also shown while history is off, so the switch that turns it back on is still reachable.
+- App Data is new: it says how much storage the site uses, and counts what it holds — the localStorage keys, the Cache Storage entries and the rows of each database — above the button that clears all of it. A downloaded AI model is not in that count: the browser keeps it in its own private file system, which no page can list, so its bytes show in the storage total and nowhere else.
+- The app's name, version and the GitHub link moved from the menu drawer's header to the bottom of the menu dropdown.
+
 ## 2026-12-04
 
 - A thumbnail that fails to load no longer prints a line to the server log. The reason it failed is now counted on `/status` under `thumbnails.failedBy`, split into `timeout`, `network`, `upstreamStatus`, `contentType`, `tooLarge`, `empty` and `redirect`, which is where the other thumbnail numbers already were and where they are read to tune the timeout and the size cap.

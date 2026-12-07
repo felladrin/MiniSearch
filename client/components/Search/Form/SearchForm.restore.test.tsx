@@ -1,11 +1,15 @@
 import { MantineProvider } from "@mantine/core";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { usePubSub } from "create-pubsub/react";
+import MenuButton from "@/components/Pages/Main/Menu/MenuButton";
 import SearchForm from "@/components/Search/Form/SearchForm";
+import { useHistoryRestore } from "@/hooks/useHistoryRestore";
 import { resetHandledQuery } from "@/modules/autoSearch";
 import type { SearchEntry } from "@/modules/history";
 import {
   isRestoringFromHistoryPubSub,
+  queryPubSub,
   updateResponse,
   updateTextSearchResults,
   updateTextSearchState,
@@ -18,7 +22,7 @@ const navigate = vi.fn((path: string) => {
   window.history.replaceState({}, "", path);
 });
 
-/** The entry the history button hands to `restoreSearch` when clicked. */
+/** The entry the menu's history item hands to `restoreSearch` when picked. */
 let entryToRestore: SearchEntry = { query: "", timestamp: 0 };
 
 vi.mock("wouter", () => ({
@@ -29,14 +33,19 @@ vi.mock("@/hooks/useSearchHistory", () => ({
   useSearchHistory: () => ({ addToHistory }),
 }));
 
-vi.mock("../History/HistoryButton", () => ({
-  default: function HistoryButton({
+/**
+ * Stands in for the menu button, which is what carries the restore now that the
+ * search field no longer offers history. It hands the entry to the callback the
+ * page gives it, the way the real one does.
+ */
+vi.mock("@/components/Pages/Main/Menu/MenuButton", () => ({
+  default: function MenuButtonStub({
     onSearchSelect,
   }: {
-    onSearchSelect: (entry: SearchEntry) => void;
+    onSearchSelect?: (entry: SearchEntry) => void;
   }) {
     return (
-      <button type="button" onClick={() => onSearchSelect(entryToRestore)}>
+      <button type="button" onClick={() => onSearchSelect?.(entryToRestore)}>
         Restore
       </button>
     );
@@ -65,31 +74,44 @@ vi.mock("@/components/DictationButton", () => ({
   default: () => null,
 }));
 
+/** The search field and the menu button wired the way the main page wires them. */
+function SearchFieldWithMenu({ query }: { query: string }) {
+  const [currentQuery, updateQuery] = usePubSub(queryPubSub);
+  const { restoreSearch } = useHistoryRestore(updateQuery);
+
+  return (
+    <SearchForm
+      query={query || currentQuery}
+      updateQuery={updateQuery}
+      additionalButtons={<MenuButton onSearchSelect={restoreSearch} />}
+    />
+  );
+}
+
 function renderSearchForm(query = "") {
   const updateQuery = vi.fn();
   render(
-    // env="test" renders the quick settings panel without its transition.
+    // env="test" renders the dropdown panels without their transition.
     <MantineProvider env="test">
-      <SearchForm query={query} updateQuery={updateQuery} />
+      <SearchFieldWithMenu query={query} />
     </MantineProvider>,
   );
   return updateQuery;
 }
 
 /**
- * Clicks the history button, waits for the restore to finish and flushes the
+ * Picks an entry in the menu, waits for the restore to finish and flushes the
  * `sleepUntilIdle` tick the auto-search effect takes before acting.
  */
 async function restore(entry: SearchEntry) {
   entryToRestore = entry;
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Quick settings" }));
   await user.click(screen.getByRole("button", { name: "Restore" }));
   await waitFor(() => expect(isRestoringFromHistoryPubSub[2]()).toBe(false));
   await act(() => sleep(0));
 }
 
-describe("SearchForm with the real history restore", () => {
+describe("the history restore the menu drives", () => {
   beforeEach(() => {
     addToHistory.mockClear();
     navigate.mockClear();
@@ -111,6 +133,17 @@ describe("SearchForm with the real history restore", () => {
     expect(screen.getByRole("textbox")).toHaveValue("failed search");
     expect(addToHistory).not.toHaveBeenCalled();
     expect(searchAndRespond).not.toHaveBeenCalled();
+  });
+
+  it("puts the query back in the field when the search on screen is restored", async () => {
+    renderSearchForm("earlier search");
+    const textarea = await screen.findByRole("textbox");
+    await userEvent.setup().type(textarea, " typed over it");
+    expect(textarea).toHaveValue("earlier search typed over it");
+
+    await restore({ query: "earlier search", timestamp: 2 });
+
+    expect(textarea).toHaveValue("earlier search");
   });
 
   it("cancels the live answer before restoring an entry", async () => {

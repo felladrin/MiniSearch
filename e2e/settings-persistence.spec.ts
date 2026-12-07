@@ -1,10 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
 async function openSearchSettings(page: Page) {
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  const control = page.getByRole("button", { name: /Search Settings/ });
-  // The accordion's expanded state persists across reloads, so only click when
-  // it is collapsed; clicking an already-open panel would close it.
+  const control = page.getByRole("button", { name: "Search settings" });
+  // The panel closes on a second press, so only open it when it is shut.
   if ((await control.getAttribute("aria-expanded")) !== "true") {
     await control.click();
   }
@@ -14,7 +12,7 @@ test("a toggled Image Search setting survives a reload", async ({ page }) => {
   await page.goto("/");
   await openSearchSettings(page);
 
-  const imageSwitch = page.getByRole("switch", { name: "Image Search" });
+  const imageSwitch = page.getByRole("switch", { name: "Image results" });
   // Mantine's Switch is an <input type="checkbox" role="switch">; its state is
   // the native `checked` property, not an aria-checked attribute.
 
@@ -34,7 +32,7 @@ test("a toggled Image Search setting survives a reload", async ({ page }) => {
   await openSearchSettings(page);
 
   await expect(
-    page.getByRole("switch", { name: "Image Search" }),
+    page.getByRole("switch", { name: "Image results" }),
   ).not.toBeChecked();
 
   const stored = JSON.parse(
@@ -49,7 +47,7 @@ test("a toggled Text Search setting persists independently", async ({
   await page.goto("/");
   await openSearchSettings(page);
 
-  const textSwitch = page.getByRole("switch", { name: "Text Search" });
+  const textSwitch = page.getByRole("switch", { name: "Text results" });
 
   // Normalize to off so the persisted value is known regardless of the default.
   if (await textSwitch.isChecked()) {
@@ -61,7 +59,7 @@ test("a toggled Text Search setting persists independently", async ({
   await openSearchSettings(page);
 
   await expect(
-    page.getByRole("switch", { name: "Text Search" }),
+    page.getByRole("switch", { name: "Text results" }),
   ).not.toBeChecked();
 
   const stored = JSON.parse(

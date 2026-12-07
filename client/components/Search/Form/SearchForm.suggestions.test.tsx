@@ -20,8 +20,6 @@ vi.mock("@/hooks/useHistoryRestore", () => ({
   useHistoryRestore: () => ({ restoreSearch: vi.fn() }),
 }));
 
-vi.mock("../History/HistoryButton", () => ({ default: () => null }));
-
 vi.mock("@/modules/textGeneration", () => ({ searchAndRespond: vi.fn() }));
 
 vi.mock("@/components/DictationButton", () => ({

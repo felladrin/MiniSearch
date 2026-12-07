@@ -308,7 +308,11 @@ test.describe("main-thread budget during answer streaming", () => {
     await expect(page.getByText("tracking this work")).toBeVisible({
       timeout: 30_000,
     });
-    await expect(page.getByText("AI Response", { exact: true })).toBeVisible({
+    // The search settings panel keeps a hidden "AI Response" switch in the
+    // DOM, so the header is the visible one.
+    await expect(
+      page.getByText("AI Response", { exact: true }).locator("visible=true"),
+    ).toBeVisible({
       timeout: 30_000,
     });
 

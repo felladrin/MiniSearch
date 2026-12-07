@@ -1,5 +1,4 @@
-import { Button, Group, Select, Stack, Textarea } from "@mantine/core";
-import { searchTimeRangeOptions } from "@shared/searchTimeRange";
+import { Button, Group, Stack, Textarea } from "@mantine/core";
 import { usePubSub } from "create-pubsub/react";
 import {
   type ChangeEvent,
@@ -18,7 +17,6 @@ import ClearFieldButton, {
 import DictationButton, {
   dictationButtonWidth,
 } from "@/components/DictationButton";
-import { useHistoryRestore } from "@/hooks/useHistoryRestore";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { isQueryHandled, markQueryAsHandled } from "@/modules/autoSearch";
 import { resetSearchRunId } from "@/modules/history";
@@ -32,8 +30,7 @@ import {
 } from "@/modules/querySuggestions";
 import { sleepUntilIdle } from "@/modules/sleep";
 import { searchAndRespond } from "@/modules/textGeneration";
-import HistoryButton from "../History/HistoryButton";
-import QuickSettingsMenu, { type QuickSettingsItem } from "./QuickSettingsMenu";
+import SearchSettingsMenu from "./SearchSettingsMenu";
 
 /** Keeps the query text off the buttons that float over the field's end. */
 const dictationGutter = 4;
@@ -97,13 +94,27 @@ export default memo(function SearchForm({
   const [dictationSessionKey, setDictationSessionKey] = useState(0);
 
   const [, navigate] = useLocation();
-  const [pubSubSettings, setPubSubSettings] = usePubSub(settingsPubSub);
+  const [pubSubSettings] = usePubSub(settingsPubSub);
   const [isRestoringFromHistory] = usePubSub(isRestoringFromHistoryPubSub);
   const { addToHistory } = useSearchHistory();
-  const { restoreSearch } = useHistoryRestore((newQuery) => {
-    setState((prev) => ({ ...prev, textAreaValue: newQuery }));
-    updateQuery(newQuery);
-  }, textAreaRef);
+
+  /**
+   * A query set from outside the field, which is what restoring a search from
+   * history does, is what the field shows. The field keeps its own text while
+   * nobody else has a new one, so typing and Clear are untouched.
+   *
+   * A restore that picks the search already on screen leaves the query as it
+   * was, so the end of the restore is watched too: without it the field would
+   * keep whatever was typed over a search being put back.
+   */
+  useEffect(() => {
+    // Mid-restore the query is still moving; the field is set once it settles.
+    if (isRestoringFromHistory) return;
+
+    setState((prev) =>
+      prev.textAreaValue === query ? prev : { ...prev, textAreaValue: query },
+    );
+  }, [query, isRestoringFromHistory]);
   const fetchQuerySuggestion = useCallback(async () => {
     try {
       return await getRandomQuerySuggestion();
@@ -187,45 +198,6 @@ export default memo(function SearchForm({
     }));
     addLogEntry("User cleaned the search query field");
   };
-
-  const quickSettingsItems: QuickSettingsItem[] = [
-    ...(pubSubSettings.enableHistory
-      ? [
-          {
-            id: "history",
-            // The drawer it opens is modal, so the panel has to step aside.
-            closeOnAction: true,
-            control: <HistoryButton onSearchSelect={restoreSearch} />,
-          },
-        ]
-      : []),
-    {
-      id: "time-range",
-      control: (
-        <Select
-          // Compact by design: the panel is a quick stop over the results, and
-          // the period it sets is spelled out in the search settings too.
-          size="xs"
-          w={104}
-          aria-label="Time range"
-          data={searchTimeRangeOptions}
-          value={pubSubSettings.searchTimeRange}
-          allowDeselect={false}
-          // The option list stays inside the panel's own element: portaled to
-          // the document, choosing a period would read as a click outside the
-          // panel and close it before the choice lands.
-          comboboxProps={{ withinPortal: false }}
-          onChange={(timeRange) => {
-            if (!timeRange) return;
-            setPubSubSettings({
-              ...pubSubSettings,
-              searchTimeRange: timeRange,
-            });
-          }}
-        />
-      ),
-    },
-  ];
 
   // Stable identities, so `memo` on the dictation button actually holds.
   const getDictationBase = useCallback(
@@ -329,9 +301,9 @@ export default memo(function SearchForm({
           />
         </div>
         <Group gap="xs">
-          <QuickSettingsMenu items={quickSettingsItems} />
+          <SearchSettingsMenu />
           {/* Wraps to its own line on a narrow screen instead of shrinking
-              below its label, now that the quick settings button shares it. */}
+              below its label, now that the search settings button shares it. */}
           <Button
             type="submit"
             size="xs"

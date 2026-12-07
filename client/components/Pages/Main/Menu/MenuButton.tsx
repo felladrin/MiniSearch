@@ -1,38 +1,107 @@
-import { Button } from "@mantine/core";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { useDrawerState } from "@/hooks/useDrawerState";
+import {
+  ActionIcon,
+  Button,
+  Center,
+  Group,
+  HoverCard,
+  Stack,
+} from "@mantine/core";
+import { repository } from "@root/package.json";
+import { IconBrandGithub } from "@tabler/icons-react";
+import prettyMilliseconds from "pretty-ms";
+import { lazy, Suspense, useState } from "react";
+import DropdownPanel, {
+  type DropdownPanelItem,
+} from "@/components/DropdownPanel";
+import { appName, appVersion } from "@/modules/appInfo";
+import type { SearchEntry } from "@/modules/history";
 import { addLogEntry } from "@/modules/logEntries";
+import { type MenuSection, menuSectionTitles } from "./MenuDrawers";
 
-const MenuDrawer = lazy(() => import("./MenuDrawer"));
+const MenuDrawers = lazy(() => import("./MenuDrawers"));
 
-export default function MenuButton() {
-  const { isDrawerOpen, openDrawer, closeDrawer } = useDrawerState(
-    "User opened the menu",
-    "User closed the menu",
-  );
-  const [isDrawerLoaded, setIsDrawerLoaded] = useState(false);
+/**
+ * The menu's items, in the order they are listed. Each one opens a surface of
+ * its own, so the panel steps aside when one is used.
+ */
+const menuSections: MenuSection[] = [
+  "aiSettings",
+  "interfaceSettings",
+  "voiceSettings",
+  "searchHistory",
+  "appData",
+  "appLogs",
+];
 
-  const handleDrawerLoad = useCallback(() => {
-    if (!isDrawerLoaded) {
-      addLogEntry("Menu drawer loaded");
-      setIsDrawerLoaded(true);
-    }
-  }, [isDrawerLoaded]);
+interface MenuButtonProps {
+  /** Restores a search picked in the history drawer, as the search field does. */
+  onSearchSelect?: (entry: SearchEntry) => void;
+}
+
+export default function MenuButton({ onSearchSelect }: MenuButtonProps = {}) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  /**
+   * Which surface is open, and whether it is open. The last one stays mounted
+   * while it closes, so the drawer slides out instead of vanishing.
+   */
+  const [surface, setSurface] = useState<{
+    section: MenuSection;
+    opened: boolean;
+  } | null>(null);
+
+  const changeMenu = (next: boolean) => {
+    setIsMenuOpen(next);
+    addLogEntry(next ? "User opened the menu" : "User closed the menu");
+  };
+
+  const openSection = (section: MenuSection) => {
+    setSurface({ section, opened: true });
+    addLogEntry(`User opened ${menuSectionTitles[section].toLowerCase()}`);
+  };
+
+  const closeSection = () => {
+    setSurface((prev) => (prev ? { ...prev, opened: false } : prev));
+    if (surface)
+      addLogEntry(
+        `User closed ${menuSectionTitles[surface.section].toLowerCase()}`,
+      );
+  };
+
+  const items: DropdownPanelItem[] = menuSections.map((id) => ({
+    id,
+    closeOnAction: true,
+    control: (
+      <Button size="xs" variant="default" onClick={() => openSection(id)}>
+        {menuSectionTitles[id]}
+      </Button>
+    ),
+  }));
 
   return (
     <>
-      <Button
-        size="xs"
-        onClick={openDrawer}
-        variant="default"
-        loading={isDrawerOpen && !isDrawerLoaded}
-      >
-        Menu
-      </Button>
-      {(isDrawerOpen || isDrawerLoaded) && (
+      <DropdownPanel
+        opened={isMenuOpen}
+        onChange={changeMenu}
+        trigger={
+          <Button
+            size="xs"
+            variant="default"
+            onClick={() => changeMenu(!isMenuOpen)}
+          >
+            Menu
+          </Button>
+        }
+        items={items}
+        footer={<MenuFooter />}
+      />
+      {surface && (
         <Suspense fallback={null}>
-          <MenuDrawer onClose={closeDrawer} opened={isDrawerOpen} />
-          <DrawerMountListener onMount={handleDrawerLoad} />
+          <MenuDrawers
+            section={surface.section}
+            opened={surface.opened}
+            onClose={closeSection}
+            onSearchSelect={onSearchSelect}
+          />
         </Suspense>
       )}
     </>
@@ -40,16 +109,45 @@ export default function MenuButton() {
 }
 
 /**
- * Mounts in the same Suspense boundary as the drawer, so it commits only once
- * the drawer can render. Watching the fallback unmount instead missed a button
- * mounted after the drawer's code had loaded: the home page and the results
- * page each have their own, and the second one never suspends, so it kept
- * showing as loading for as long as its drawer stayed open.
+ * The app's own name, version and source link, which used to head the menu
+ * drawer. They stay in the panel, where the menu is opened.
  */
-function DrawerMountListener({ onMount }: { onMount: () => void }) {
-  useEffect(() => {
-    onMount();
-  }, [onMount]);
-
-  return null;
+function MenuFooter() {
+  return (
+    <Group gap="xs" justify="center">
+      <ActionIcon
+        size="sm"
+        variant="subtle"
+        component="a"
+        color="var(--mantine-color-text)"
+        href={repository.url}
+        target="_blank"
+        aria-label="View source code on GitHub"
+        onClick={() => addLogEntry("User clicked the GitHub link")}
+      >
+        <IconBrandGithub size={16} />
+      </ActionIcon>
+      <HoverCard shadow="md" withArrow>
+        <HoverCard.Target>
+          <Center style={{ cursor: "default" }}>{appName}</Center>
+        </HoverCard.Target>
+        <HoverCard.Dropdown>
+          <Stack gap="xs">
+            <Center>{`v${appVersion}`}</Center>
+            <Center>
+              Released{" "}
+              {prettyMilliseconds(
+                Date.now() - new Date(VITE_BUILD_DATE_TIME).getTime(),
+                {
+                  compact: true,
+                  verbose: true,
+                },
+              )}{" "}
+              ago
+            </Center>
+          </Stack>
+        </HoverCard.Dropdown>
+      </HoverCard>
+    </Group>
+  );
 }

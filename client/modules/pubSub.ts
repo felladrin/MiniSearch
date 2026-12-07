@@ -342,11 +342,6 @@ const pageContentsPubSub = createPubSub<PageContents>({});
 
 export const [updatePageContents, , getPageContents] = pageContentsPubSub;
 
-export const menuExpandedAccordionsPubSub = createLocalStoragePubSub<string[]>(
-  "menuExpandedAccordions",
-  [],
-);
-
 export const chatInputPubSub = createPubSub("");
 
 export const [updateChatInput, , getChatInput] = chatInputPubSub;
