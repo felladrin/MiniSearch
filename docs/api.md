@@ -2,8 +2,8 @@
 
 Every server-side route is a Vite middleware hook declared in `vite.config.ts`
 (see the server hook system section of `docs/overview.md`), so the endpoints
-below behave identically in dev (`vite`) and in the production preview
-(`vite preview`) that the Docker image runs.
+below behave identically in dev (`vp dev`) and in the production preview
+(`vp preview`) that the Docker image runs.
 
 These endpoints exist for the browser app rather than as a public API: they are
 unversioned, and their shapes are the ones the client happens to need. They are

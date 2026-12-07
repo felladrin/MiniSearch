@@ -4,7 +4,7 @@
  * Exercises the real bi-encoder end to end. Downloads ~460MB on first run, so
  * it is excluded from the default suite:
  *
- *   npx vitest run --config vitest.integration.config.ts biEncoder
+ *   npx vp test run --config vitest.integration.config.ts biEncoder
  */
 
 import { monitorEventLoopDelay } from "node:perf_hooks";

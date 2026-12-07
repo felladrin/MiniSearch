@@ -5,7 +5,7 @@ import { defineConfig } from "vite-plus";
  * separate from vitest.config.ts because it needs the node environment and must
  * not load the jsdom-only client setup file.
  *
- *   npx vitest run --config vitest.integration.config.ts
+ *   npx vp test run --config vitest.integration.config.ts
  */
 export default defineConfig({
   test: {

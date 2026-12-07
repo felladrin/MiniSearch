@@ -219,7 +219,6 @@ export function useSearchHistory(
 
   // A newly settled query starts paging from the top. The dependency is the
   // event being reacted to, not a value the body reads.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset is keyed on the settled query changing
   useEffect(() => {
     setCurrentPage(0);
   }, [settledQuery]);

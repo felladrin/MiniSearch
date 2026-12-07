@@ -119,11 +119,12 @@ COPY --chown=${USERNAME}:${USERNAME} . .
 # usable repository must not fail the build. This happens when building from a
 # git worktree, where `.git` is a file pointing at a gitdir outside the context;
 # git then treats every command as fatal, including `config --global`.
-# Dev-only packages (the native TypeScript compiler, Playwright, Vitest, ...)
+# Dev-only packages (the native TypeScript compiler, Playwright, ...)
 # are build-time tools the running server never loads; pruning them keeps
-# advisory surface out of the shipped image. `vite-plus` stays in the
+# most advisory surface out of the shipped image. `vite-plus` stays in the
 # dependencies because the server starts through `vp preview`, and the `vite`
-# alias carries no CLI binary; the server hooks load with the config.
+# alias carries no CLI binary; its own dependencies (Oxlint, Oxfmt, Vitest,
+# tsrs) ride along inert, and the server hooks load with the config.
 RUN git config --global --add safe.directory ${APP_DIR} 2>/dev/null || true; \
   { git rev-parse --short HEAD >/dev/null 2>&1 || [ -f .source-commit ]; } || \
   echo "WARNING: no usable git repository and no .source-commit in the build context, so the app will report an empty commit hash."; \

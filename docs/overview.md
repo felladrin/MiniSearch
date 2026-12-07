@@ -198,7 +198,7 @@ The build pipeline uses Vite+ (Oxlint for linting, Oxfmt for formatting), TypeSc
 
 ## Server Hook System
 
-MiniSearch implements all server-side logic as Vite plugin hooks. Each hook registers middleware on Vite's HTTP server, working identically in both dev (`vite`) and production preview (`vite preview`) modes. Hooks are declared in `vite.config.ts` and registered via `configureServer`/`configurePreviewServer` callbacks.
+MiniSearch implements all server-side logic as Vite plugin hooks. Each hook registers middleware on Vite's HTTP server, working identically in both dev (`vp dev`) and production preview (`vp preview`) modes. Hooks are declared in `vite.config.ts` and registered via `configureServer`/`configurePreviewServer` callbacks.
 
 | Hook                            | File                                      | Purpose                                                               |
 | ------------------------------- | ----------------------------------------- | --------------------------------------------------------------------- |

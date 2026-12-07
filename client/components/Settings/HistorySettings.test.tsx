@@ -41,7 +41,6 @@ function mockHistory(
     chatMessageCount: 0,
     clearAll: vi.fn(),
     ...overrides,
-    // biome-ignore lint/suspicious/noExplicitAny: partial hook mock for component tests
   } as any);
 }
 

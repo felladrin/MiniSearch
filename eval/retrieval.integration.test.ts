@@ -15,7 +15,7 @@
  * rankSearchResults (the score filter, the top-result preservation, the sort).
  * Golden-set structure is validated in goldenSet.test.ts (default suite).
  *
- *   npx vitest run --config vitest.eval.config.ts retrieval
+ *   npx vp test run --config vitest.eval.config.ts retrieval
  *
  * Loads the real ONNX model, so it is excluded from the default suite and from
  * CI (which has no model on disk); it is a local signal, matching the server

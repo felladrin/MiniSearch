@@ -12,9 +12,9 @@ import { defineConfig } from "vite-plus";
  * already validated. Without it the eval could type-check green and then fail
  * at runtime on an alias it can't resolve.
  *
- *   npx vitest run --config vitest.eval.config.ts            # all eval tests
- *   npx vitest run --config vitest.eval.config.ts retrieval  # retrieval only
- *   npx vitest run --config vitest.eval.config.ts answer     # answer only
+ *   npx vp test run --config vitest.eval.config.ts            # all eval tests
+ *   npx vp test run --config vitest.eval.config.ts retrieval  # retrieval only
+ *   npx vp test run --config vitest.eval.config.ts answer     # answer only
  */
 export default defineConfig({
   test: {

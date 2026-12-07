@@ -35,6 +35,16 @@ This runs:
 - `doc-gardening.cjs` (documentation checks)
 - `documentation-validator.cjs` (documentation validation)
 
+### Upgrading a checkout from before the Vite+ migration
+
+The pre-commit hook moved from Husky to Vite+ (`vp hooks`). An existing checkout keeps `core.hooksPath` pointing at the old `.husky/_` shims, which reference the removed husky package, so the hook is broken or silently inactive until you switch it once:
+
+```bash
+vp hooks enable --replace-husky
+```
+
+Or delete the untracked `.husky/` leftover and run `vp config` (the replacement then happens automatically on `npm install`).
+
 ## Reporting Bugs
 
 - Use the [GitHub issue tracker](https://github.com/felladrin/MiniSearch/issues) to report bugs.
