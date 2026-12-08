@@ -43,7 +43,14 @@ The pre-commit hook moved from Husky to Vite+ (`vp hooks`). An existing checkout
 vp hooks enable --replace-husky
 ```
 
-Or delete the untracked `.husky/` leftover and run `vp config` (the replacement then happens automatically on `npm install`).
+That command skips when the repository has more than one worktree registered, printing `core.hooksPath is already set to ".husky/_", skipping` and changing nothing (deleting the untracked `.husky/` leftover and running `vp config` skips the same way). Unset the old path first in that case:
+
+```bash
+git config --unset core.hooksPath
+vp hooks enable
+```
+
+`vp hooks status` reports the result: `core.hooksPath` has to read `.vite-hooks/_ (Vite+ dispatcher)`.
 
 ## Reporting Bugs
 
