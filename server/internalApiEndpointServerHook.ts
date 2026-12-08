@@ -1,8 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { APICallError, streamText } from "ai";
 import type { PreviewServer, ViteDevServer } from "vite";
 import { z } from "zod";
+
 import { handleTokenVerification } from "./handleTokenVerification.ts";
 import {
   type AttemptFailureReason,

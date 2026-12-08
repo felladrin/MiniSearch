@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { useLocation } from "wouter";
+
 import ClearFieldButton, {
   clearButtonWidth,
 } from "@/components/ClearFieldButton";
@@ -30,6 +31,7 @@ import {
 } from "@/modules/querySuggestions";
 import { sleepUntilIdle } from "@/modules/sleep";
 import { searchAndRespond } from "@/modules/textGeneration";
+
 import SearchSettingsMenu from "./SearchSettingsMenu";
 
 /** Keeps the query text off the buttons that float over the field's end. */

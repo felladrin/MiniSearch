@@ -1,7 +1,9 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+
 import type { ChatMessage } from "@/modules/types";
+
 import MessageList from "./MessageList";
 
 // Stub the highlighter so MarkdownRenderer doesn't load Shiki

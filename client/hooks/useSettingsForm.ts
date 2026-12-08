@@ -1,5 +1,6 @@
 import { useForm } from "@mantine/form";
 import { usePubSub } from "create-pubsub/react";
+
 import { settingsPubSub } from "@/modules/pubSub";
 import type { defaultSettings } from "@/modules/settings";
 

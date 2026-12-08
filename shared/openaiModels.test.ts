@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { listOpenAiCompatibleModels } from "./openaiModels";
 
 const fetchMock = vi.fn();

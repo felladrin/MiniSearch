@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+
 import { shikiAdapter } from "./shiki";
 
 const { createHighlighterMock, loadLanguageMock, getLoadedLanguagesMock } =

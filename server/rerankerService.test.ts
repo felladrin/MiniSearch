@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import os from "node:os";
+
 import { Tokenizer } from "@huggingface/tokenizers";
 import { InferenceSession } from "onnxruntime-node";
 import {
@@ -10,6 +11,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import {
   getRerankerStatus,
   parseCpuFlags,

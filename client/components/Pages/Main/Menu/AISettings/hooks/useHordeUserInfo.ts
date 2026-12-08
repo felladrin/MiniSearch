@@ -1,11 +1,13 @@
 import { withTimeout } from "@shared/withTimeout";
 import { useEffect, useState } from "react";
+
 import { addLogEntry } from "@/modules/logEntries";
 import type { defaultSettings } from "@/modules/settings";
 import {
   aiHordeDefaultApiKey,
   fetchHordeUserInfo,
 } from "@/modules/textGenerationWithHorde";
+
 import type { HordeUserInfo } from "../types";
 
 type Settings = typeof defaultSettings;

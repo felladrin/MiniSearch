@@ -2,6 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import { usePubSub } from "create-pubsub/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import AiResponseContent from "./AiResponseContent";
 
 vi.mock("create-pubsub/react", () => ({

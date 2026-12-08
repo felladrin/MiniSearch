@@ -12,11 +12,13 @@ import {
 } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { useEffect, useState } from "react";
+
 import { formatBytes } from "@/modules/formatBytes";
 import {
   collectStoredDataStats,
   type StoredDataStats,
 } from "@/modules/storedDataStats";
+
 import ClearDataButton from "./ClearDataButton";
 
 /** Shown when the numbers could not be read at all. */

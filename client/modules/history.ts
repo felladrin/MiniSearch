@@ -1,5 +1,6 @@
 import { getImageIdentity } from "@shared/imageIdentity";
 import Dexie, { type Table, type Transaction } from "dexie";
+
 import { addLogEntry } from "./logEntries";
 import { getSettings } from "./pubSub";
 

@@ -10,8 +10,10 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { addLogEntry } from "@/modules/logEntries";
 import { clearWllamaCache } from "@/modules/wllama";
+
 import ClearDataButton from "./ClearDataButton";
 
 const mockNavigate = vi.fn();

@@ -2,11 +2,13 @@ import { Select, Stack, Switch, Text, TextInput } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { usePubSub } from "create-pubsub/react";
 import { useEffect, useState } from "react";
+
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import { FALLBACK_CONFIG, getConfig } from "@/modules/config";
 import { requestNotificationPermission } from "@/modules/notifications";
 import { settingsPubSub } from "@/modules/pubSub";
 import { getInferenceTypes } from "@/modules/settings";
+
 import { BrowserSettings } from "./components/BrowserSettings";
 import { HordeSettings } from "./components/HordeSettings";
 import { OpenAISettings } from "./components/OpenAISettings";

@@ -6,6 +6,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { repository, version } from "../package.json" with { type: "json" };
 
 const scorePassagesMock = vi.hoisted(() => vi.fn());

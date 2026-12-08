@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { generateFollowUpQuestion } from "./followUpQuestions";
 
 vi.mock("./textGeneration", () => ({

@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import MarkdownRenderer from "./MarkdownRenderer";
 
 // Replace the parser with a counting stub: a block's render function calls

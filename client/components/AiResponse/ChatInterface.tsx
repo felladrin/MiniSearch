@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import throttle from "throttleit";
+
 import { useScreenWakeLock } from "@/hooks/useScreenWakeLock";
 import {
   persistChatConversation,
@@ -34,6 +35,7 @@ import {
 import { getLatestSearchAttempt } from "@/modules/searchAttempts";
 import { generateChatResponse } from "@/modules/textGeneration";
 import type { ChatMessage } from "@/modules/types";
+
 import ChatHeader from "./ChatHeader";
 import ChatInputArea from "./ChatInputArea";
 import MessageList from "./MessageList";

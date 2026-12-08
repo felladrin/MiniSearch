@@ -12,8 +12,10 @@
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { parentPort } from "node:worker_threads";
+
 import type { Tokenizer } from "@huggingface/tokenizers";
 import { type InferenceSession, Tensor } from "onnxruntime-node";
+
 import {
   BATCH_ROWS,
   type BiEncoderRequest,

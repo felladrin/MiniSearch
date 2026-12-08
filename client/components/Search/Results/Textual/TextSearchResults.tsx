@@ -2,6 +2,7 @@ import { Alert, Button, Group, Text } from "@mantine/core";
 import { isSpecificSearchLanguage } from "@shared/searchLanguage";
 import { IconInfoCircle, IconRefresh } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
+
 import {
   imageSearchResultsPubSub,
   imageSearchStatePubSub,

@@ -1,5 +1,6 @@
 import { type ComboboxItem, Select } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
+
 import { getDownloadedWllamaModelIds, wllamaModels } from "@/modules/wllama";
 
 export default function WllamaModelSelect({

@@ -8,6 +8,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import {
   getChatSession,
   getSettings,
@@ -17,6 +18,7 @@ import {
   updateResponseImmediately,
   updateTextGenerationState,
 } from "@/modules/pubSub";
+
 import AiResponseSection from "./AiResponseSection";
 
 const [updateSettings] = settingsPubSub;

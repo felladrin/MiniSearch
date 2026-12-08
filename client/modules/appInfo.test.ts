@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import { appVersion } from "@/modules/appInfo";
 
 describe("appVersion", () => {

@@ -19,6 +19,7 @@ import {
 } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import { type ReactNode, useMemo } from "react";
+
 import {
   generationRatePubSub,
   settingsPubSub,
@@ -26,6 +27,7 @@ import {
 } from "@/modules/pubSub";
 import { interruptSearch, searchAndRespond } from "@/modules/textGeneration";
 import { speak } from "@/modules/textToSpeech";
+
 import CopyIconButton from "./CopyIconButton";
 import FormattedMarkdown from "./FormattedMarkdown";
 

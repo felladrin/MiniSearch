@@ -1,4 +1,5 @@
 import type { Wllama } from "@wllama/wllama";
+
 import { FALLBACK_CONFIG, getConfig } from "./config";
 import { GenerationRateMeter } from "./generationRate";
 import { addLogEntry } from "./logEntries";

@@ -13,8 +13,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+
 import { chromium } from "@playwright/test";
 import { createServer } from "vite";
+
 import { scoreResults } from "./score.mjs";
 
 const benchDir = path.dirname(fileURLToPath(import.meta.url));

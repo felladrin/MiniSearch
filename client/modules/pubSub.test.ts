@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { addLogEntry } from "./logEntries";
 
 vi.mock("./logEntries", () => ({

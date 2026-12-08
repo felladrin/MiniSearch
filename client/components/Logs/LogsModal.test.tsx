@@ -9,7 +9,9 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { logEntriesPubSub } from "@/modules/logEntries";
+
 import LogsModal from "./LogsModal";
 
 const [setLogEntries] = logEntriesPubSub;

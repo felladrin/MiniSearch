@@ -1,4 +1,5 @@
 import { vi } from "vite-plus/test";
+
 import { matchMediaStub, REDUCED_MOTION_QUERY } from "@/matchMediaStub";
 
 /**

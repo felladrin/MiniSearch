@@ -1,6 +1,7 @@
 import { NumberInput, Skeleton } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
 import { lazy, Suspense } from "react";
+
 import type { defaultSettings } from "@/modules/settings";
 
 const WllamaModelSelect = lazy(

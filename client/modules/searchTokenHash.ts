@@ -1,5 +1,6 @@
 import { ARGON2_PARAMETERS } from "@shared/argon2Parameters";
 import { argon2id, argon2Verify } from "hash-wasm";
+
 import { getConfig } from "./config";
 import { addLogEntry } from "./logEntries";
 import { getLastSearchTokenHash, updateLastSearchTokenHash } from "./pubSub";

@@ -1,4 +1,5 @@
 import { Agent } from "node:http";
+
 import {
   afterEach,
   beforeEach,
@@ -7,6 +8,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { postThroughSocket, startHookServer } from "./hookTestUtils.ts";
 
 vi.mock("hash-wasm", () => ({ argon2Verify: async () => false }));

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import { allocatePageExcerpts } from "./pageExcerptAllocation";
 import { handleExcerptRequest } from "./pageExcerptWorker";
 import type { WorkerRequest } from "./pageExcerptWorkerProtocol";

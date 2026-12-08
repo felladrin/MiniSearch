@@ -8,6 +8,7 @@ import {
   type WllamaConfig,
 } from "@wllama/wllama";
 import wllamaWasmUrl from "@wllama/wllama/esm/wasm/wllama.wasm?url";
+
 import { addLogEntry } from "./logEntries";
 import { defaultContextSize } from "./textGenerationUtilities";
 

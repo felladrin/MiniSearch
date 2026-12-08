@@ -1,11 +1,11 @@
+import { basename } from "node:path";
+
 import debug from "debug";
 import { convert as convertHtmlToPlainText } from "html-to-text";
 import { strip as stripEmojis } from "node-emoji";
-import { basename } from "node:path";
-
-import type { SearxngTimeRange } from "../shared/searchTimeRange.ts";
 
 import { getImageIdentity } from "../shared/imageIdentity.ts";
+import type { SearxngTimeRange } from "../shared/searchTimeRange.ts";
 import {
   type EngineFailure,
   getDegradedSearchTypes,

@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+
 import debug from "debug";
 import {
   afterEach,
@@ -54,7 +55,6 @@ import {
   expectBadHostRejected,
   getRegisteredHookHandler,
 } from "./hookTestUtils";
-
 import {
   recordThumbnailBlocked,
   recordThumbnailDropped,

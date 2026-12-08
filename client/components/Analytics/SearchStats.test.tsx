@@ -1,8 +1,10 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor } from "@testing-library/react";
+
 import * as historyModule from "@/modules/history";
 import { historyDatabase } from "@/modules/history";
 import { getSettings } from "@/modules/pubSub";
+
 import SearchStats from "./SearchStats";
 
 // Pin the settings the history module reads, and keep pubSub's module-level

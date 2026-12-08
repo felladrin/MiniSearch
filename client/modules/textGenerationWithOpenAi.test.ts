@@ -3,6 +3,7 @@ import {
   selectRandomModel,
 } from "@shared/openaiModels";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { addLogEntry } from "@/modules/logEntries";
 import {
   getSettings,
@@ -12,6 +13,7 @@ import {
   updateTextGenerationState,
 } from "@/modules/pubSub";
 import { canStartResponding } from "@/modules/textGenerationUtilities";
+
 import { defaultSettings } from "./settings";
 
 vi.mock("@/modules/logEntries", () => ({

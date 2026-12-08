@@ -13,6 +13,7 @@ import {
 } from "@shared/unitConversion";
 import Dexie, { type Table } from "dexie";
 import { sha256 } from "hash-wasm";
+
 import { invalidateConfig } from "./config";
 import { addLogEntry } from "./logEntries";
 import { getSearchTokenHash } from "./searchTokenHash";

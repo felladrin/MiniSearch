@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useLocation } from "wouter";
+
 import { markQueryAsHandled } from "../modules/autoSearch";
 import type { SearchEntry } from "../modules/history";
 import {

@@ -4,6 +4,7 @@ import {
   useComputedColorScheme,
   useMantineColorScheme,
 } from "@mantine/core";
+
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 
 const SETTINGS_KEYS = ["enterToSubmit"] as const;

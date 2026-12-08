@@ -7,8 +7,8 @@ import {
   type MockedFunction,
   vi,
 } from "vite-plus/test";
-import { startLogCapture } from "./logCapture";
 
+import { startLogCapture } from "./logCapture";
 import { mockResponse as createMockResponse } from "./mockResponse";
 
 /** Queues an exchange whose search reply is a JSON-RPC error. */

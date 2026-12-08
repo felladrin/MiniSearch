@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
 import viteBasicSSLPlugin from "@vitejs/plugin-basic-ssl";
 import viteReactPlugin from "@vitejs/plugin-react";
 import dotenv from "dotenv";
 import getGitCommitHash from "helper-git-hash";
 import { visualizer } from "rollup-plugin-visualizer";
 import { defineConfig, type UserConfig } from "vite";
+import { lazyPlugins } from "vite-plus";
+
 import { biEncoderServiceHook } from "./server/biEncoderServiceHook.ts";
 import { cacheServerHook } from "./server/cacheServerHook.ts";
 import { compressionServerHook } from "./server/compressionServerHook.ts";
@@ -24,7 +27,6 @@ import {
   resolveSourceCommitHash,
   SOURCE_COMMIT_FILE,
 } from "./shared/buildSourceCommit.ts";
-import { lazyPlugins } from "vite-plus";
 
 dotenv.config({ path: [".env", ".env.example"], quiet: true });
 
@@ -50,7 +52,7 @@ function syncedSourceCommit(): string | null {
 
 export default defineConfig((): UserConfig => {
   return {
-    fmt: {},
+    fmt: { sortImports: true },
     lint: {
       jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
       rules: {

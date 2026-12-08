@@ -10,6 +10,7 @@ import {
 } from "@mantine/core";
 import { useMediaQuery, useReducedMotion } from "@mantine/hooks";
 import { useEffect, useState } from "react";
+
 import { addLogEntry } from "@/modules/logEntries";
 import { getHostname } from "@/modules/stringFormatters";
 import type { TextSearchResult } from "@/modules/types";

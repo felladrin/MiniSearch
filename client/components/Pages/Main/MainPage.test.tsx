@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { usePubSub } from "create-pubsub/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import type { SearchEntry } from "@/modules/history";
 import {
   imageSearchStatePubSub,

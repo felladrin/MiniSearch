@@ -12,6 +12,7 @@ import {
 } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
+
 import { REFRESH_INTERVAL_MS } from "@/hooks/useSearchHistory";
 import {
   getSearchActivityRecords,
@@ -20,6 +21,7 @@ import {
 } from "@/modules/history";
 import { buildActivity, localKey, startOfDay } from "@/modules/searchActivity";
 import { formatRelativeTime } from "@/modules/stringFormatters";
+
 import ActivityHeatmap from "./ActivityHeatmap";
 
 interface SearchStatsProps {

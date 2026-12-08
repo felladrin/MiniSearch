@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
+
 import debug from "debug";
+
 import { shuffle } from "../shared/shuffle.ts";
 import { rememberSearchExcerpts } from "./searchExcerptStore.ts";
 import { isOpenableUrl } from "./utils/openableUrl.ts";

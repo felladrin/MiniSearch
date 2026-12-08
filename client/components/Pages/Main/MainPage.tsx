@@ -1,6 +1,7 @@
 import { Container, Stack, VisuallyHidden } from "@mantine/core";
 import { usePubSub } from "create-pubsub/react";
 import { lazy, Suspense } from "react";
+
 import SearchForm from "@/components/Search/Form/SearchForm";
 import { useHistoryRestore } from "@/hooks/useHistoryRestore";
 import {
@@ -11,6 +12,7 @@ import {
   textSearchStatePubSub,
 } from "@/modules/pubSub";
 import { searchAndRespond } from "@/modules/textGeneration";
+
 import HomePage from "./HomePage";
 import MenuButton from "./Menu/MenuButton";
 

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+
 import { addLogEntry } from "@/modules/logEntries";
 
 const describeError = (error: unknown) =>

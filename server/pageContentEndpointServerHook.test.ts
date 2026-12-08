@@ -15,7 +15,6 @@ import {
   expectBadHostRejected,
   getRegisteredHookHandler,
 } from "./hookTestUtils";
-
 import { pageContentEndpointServerHook } from "./pageContentEndpointServerHook";
 import { fetchPageContents } from "./pageContentService";
 

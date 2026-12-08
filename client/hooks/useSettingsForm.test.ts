@@ -1,7 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { settingsPubSub } from "@/modules/pubSub";
 import { defaultSettings } from "@/modules/settings";
+
 import { useSettingsForm } from "./useSettingsForm";
 
 const [updateSettings, onSettingsChange, getSettings] = settingsPubSub;

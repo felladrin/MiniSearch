@@ -29,6 +29,7 @@ import {
 } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import { useEffect, useState } from "react";
+
 import SearchStats from "@/components/Analytics/SearchStats";
 import HistorySettings from "@/components/Settings/HistorySettings";
 import { useSearchHistory } from "@/hooks/useSearchHistory";

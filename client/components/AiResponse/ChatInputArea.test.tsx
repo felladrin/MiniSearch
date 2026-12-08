@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
 import ChatInputArea from "@/components/AiResponse/ChatInputArea";
 import { ENTER_TO_SUBMIT_CASES } from "@/enterToSubmitCases";
 import {
