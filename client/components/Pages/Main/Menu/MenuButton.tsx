@@ -88,9 +88,6 @@ export default function MenuButton({ onSearchSelect }: MenuButtonProps = {}) {
         trigger={
           <Tooltip label="Menu" withArrow position="top">
             <ActionIcon
-              // The same square as the search parameters button at the other
-              // end of the row, so the Search button stays centered between
-              // them.
               size={30}
               variant="default"
               aria-label="Menu"

@@ -59,7 +59,6 @@ describe("MenuButton", () => {
       screen
         .getAllByRole("button")
         .map((button) => button.textContent)
-        // The menu trigger is an icon now, so its text is empty.
         .filter((text) => text !== null && text !== ""),
     ).toEqual([
       "AI Settings",
@@ -93,8 +92,6 @@ describe("MenuButton", () => {
     await user.click(menuButton());
     await user.click(item("Search History"));
 
-    // The trigger is an icon inside a Tooltip, which drops the aria-expanded
-    // the popover would set, so the closed state is read from the panel.
     expect(item("Search History")).not.toBeVisible();
   });
 
