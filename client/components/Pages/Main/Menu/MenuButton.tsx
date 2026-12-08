@@ -5,9 +5,10 @@ import {
   Group,
   HoverCard,
   Stack,
+  Tooltip,
 } from "@mantine/core";
 import { repository } from "@root/package.json";
-import { IconBrandGithub } from "@tabler/icons-react";
+import { IconBrandGithub, IconMenu2 } from "@tabler/icons-react";
 import prettyMilliseconds from "pretty-ms";
 import { lazy, Suspense, useState } from "react";
 
@@ -85,13 +86,19 @@ export default function MenuButton({ onSearchSelect }: MenuButtonProps = {}) {
         opened={isMenuOpen}
         onChange={changeMenu}
         trigger={
-          <Button
-            size="xs"
-            variant="default"
-            onClick={() => changeMenu(!isMenuOpen)}
-          >
-            Menu
-          </Button>
+          <Tooltip label="Menu" withArrow position="top">
+            <ActionIcon
+              // The same square as the search parameters button at the other
+              // end of the row, so the Search button stays centered between
+              // them.
+              size={30}
+              variant="default"
+              aria-label="Menu"
+              onClick={() => changeMenu(!isMenuOpen)}
+            >
+              <IconMenu2 size={16} />
+            </ActionIcon>
+          </Tooltip>
         }
         items={items}
         footer={<MenuFooter />}

@@ -147,7 +147,7 @@ export default function SearchSettingsMenu() {
       onChange={change}
       width={200}
       trigger={
-        <Tooltip label="Search settings" withArrow position="top">
+        <Tooltip label="Search parameters" withArrow position="top">
           <ActionIcon
             // A square as tall as the size="xs" buttons it sits beside, so the
             // row reads as one row of controls.
@@ -157,7 +157,7 @@ export default function SearchSettingsMenu() {
             // dark scheme.
             variant={opened ? "light" : "default"}
             color={opened ? "blue" : undefined}
-            aria-label="Search settings"
+            aria-label="Search parameters"
             data-search-settings-open={opened}
             onClick={() => change(!opened)}
           >
