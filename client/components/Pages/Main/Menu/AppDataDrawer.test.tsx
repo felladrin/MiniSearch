@@ -110,10 +110,29 @@ describe("AppDataDrawer", () => {
     ).toBeVisible();
   });
 
-  it("reads the stats once, when it opens", async () => {
+  it("refreshes the stats each time it opens", async () => {
     mockStats({});
-    await renderDrawer(/5\.0 MB/);
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <MantineProvider env="test">
+        <AppDataDrawer opened onClose={onClose} />
+      </MantineProvider>,
+    );
+    await screen.findByText(/^3 keys, 2\.0 KB/);
 
-    expect(collectStoredDataStats).toHaveBeenCalledOnce();
+    rerender(
+      <MantineProvider env="test">
+        <AppDataDrawer opened={false} onClose={onClose} />
+      </MantineProvider>,
+    );
+    mockStats({ localStorage: { keyCount: 1, bytes: 1024 } });
+    rerender(
+      <MantineProvider env="test">
+        <AppDataDrawer opened onClose={onClose} />
+      </MantineProvider>,
+    );
+
+    expect(await screen.findByText(/^1 key, 1\.0 KB/)).toBeVisible();
+    expect(collectStoredDataStats).toHaveBeenCalledTimes(2);
   });
 });

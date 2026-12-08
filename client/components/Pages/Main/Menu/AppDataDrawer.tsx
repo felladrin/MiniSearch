@@ -38,6 +38,8 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
+    if (!drawerProps.opened) return;
+
     let isCurrent = true;
 
     collectStoredDataStats()
@@ -53,7 +55,7 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [drawerProps.opened]);
 
   return (
     <Drawer
