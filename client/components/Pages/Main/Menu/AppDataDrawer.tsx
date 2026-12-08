@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { formatBytes } from "@/modules/formatBytes";
 import {
   collectStoredDataStats,
+  describeStorageUsage,
   type StoredDataStats,
 } from "@/modules/storedDataStats";
 import ClearDataButton from "./ClearDataButton";
@@ -82,13 +83,8 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
                   Storage used by this site
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {stats.usageBytes === null
-                    ? "The browser did not report how much storage this site uses."
-                    : `${formatBytes(stats.usageBytes)}${
-                        stats.quotaBytes === null
-                          ? ""
-                          : ` of ${formatBytes(stats.quotaBytes)} available`
-                      }, downloaded models included.`}
+                  {describeStorageUsage(stats.usageBytes, stats.quotaBytes) ??
+                    "The browser did not report how much storage this site uses."}
                 </Text>
               </Stack>
 

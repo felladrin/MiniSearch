@@ -5,7 +5,8 @@ import AppDataDrawer from "./AppDataDrawer";
 
 const collectStoredDataStats = vi.fn();
 
-vi.mock("@/modules/storedDataStats", () => ({
+vi.mock("@/modules/storedDataStats", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/storedDataStats")>()),
   collectStoredDataStats: () => collectStoredDataStats(),
 }));
 
@@ -50,12 +51,12 @@ describe("AppDataDrawer", () => {
   it("shows what the app holds, with the button that takes it away", async () => {
     mockStats({});
     await renderDrawer(
-      /5\.0 MB of 1\.0 GB available, downloaded models included\./,
+      /5\.0 MB used of 1\.0 GB allowed, downloaded models included\./,
     );
 
     expect(
       screen.getByText(
-        /5\.0 MB of 1\.0 GB available, downloaded models included/,
+        /5\.0 MB used of 1\.0 GB allowed, downloaded models included/,
       ),
     ).toBeVisible();
     expect(screen.getByText(/^3 keys, 2\.0 KB/)).toBeVisible();

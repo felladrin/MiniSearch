@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+import { formatBytes } from "./formatBytes";
 
 interface StoredTableStat {
   name: string;
@@ -26,6 +27,33 @@ export interface StoredDataStats {
   };
   caches: StoredCacheStat[];
   databases: StoredDatabaseStat[];
+}
+
+/**
+ * The storage line of the App Data drawer, or null when the browser did not
+ * report a usage at all.
+ *
+ * The quota is the total the browser allows the origin, not free space, and
+ * browsers that fight fingerprinting report a fixed one regardless of the
+ * device (Brave hard-codes 2 GiB, brave/brave-core#6622). A usage past that
+ * reported quota is then real, so when usage exceeds the quota only the usage
+ * is shown: "3.8 GB used of 2.0 GB allowed" describes nothing that exists.
+ */
+export function describeStorageUsage(
+  usageBytes: number | null,
+  quotaBytes: number | null,
+): string | null {
+  if (usageBytes === null) return null;
+
+  const usage = `${formatBytes(usageBytes)} used`;
+
+  if (quotaBytes === null || usageBytes > quotaBytes) {
+    return `${usage}, downloaded models included.`;
+  }
+
+  return `${usage} of ${formatBytes(
+    quotaBytes,
+  )} allowed, downloaded models included.`;
 }
 
 /**

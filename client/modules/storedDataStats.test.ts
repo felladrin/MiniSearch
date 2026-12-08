@@ -8,7 +8,10 @@ import {
   vi,
 } from "vite-plus/test";
 import { formatBytes } from "./formatBytes";
-import { collectStoredDataStats } from "./storedDataStats";
+import {
+  collectStoredDataStats,
+  describeStorageUsage,
+} from "./storedDataStats";
 
 describe("formatBytes", () => {
   it("names the unit that keeps the number under a thousand", () => {
@@ -23,6 +26,32 @@ describe("formatBytes", () => {
   it("drops the decimal once the number is wide", () => {
     expect(formatBytes(12 * 1024 ** 2)).toBe("12.0 MB");
     expect(formatBytes(350 * 1024 ** 2)).toBe("350 MB");
+  });
+});
+
+describe("describeStorageUsage", () => {
+  it("names the allowed total next to the usage when it holds", () => {
+    expect(describeStorageUsage(500 * 1024 ** 2, 2 * 1024 ** 3)).toBe(
+      "500 MB used of 2.0 GB allowed, downloaded models included.",
+    );
+  });
+
+  it("drops the quota when the browser reports one that cannot hold the usage", () => {
+    // Brave hard-codes a 2 GiB quota for anti-fingerprinting, so a model over
+    // 2 GiB reports a usage past it.
+    expect(describeStorageUsage(3.8 * 1024 ** 3, 2 * 1024 ** 3)).toBe(
+      "3.8 GB used, downloaded models included.",
+    );
+  });
+
+  it("drops the quota when the browser does not report one", () => {
+    expect(describeStorageUsage(500 * 1024 ** 2, null)).toBe(
+      "500 MB used, downloaded models included.",
+    );
+  });
+
+  it("reports nothing when there is no usage", () => {
+    expect(describeStorageUsage(null, 2 * 1024 ** 3)).toBeNull();
   });
 });
 
