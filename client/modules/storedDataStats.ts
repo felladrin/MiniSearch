@@ -19,8 +19,6 @@ interface StoredCacheStat {
 export interface StoredDataStats {
   /** Bytes the origin reports using, when the browser answers the estimate. */
   usageBytes: number | null;
-  /** Bytes the origin is allowed to use, when the browser answers. */
-  quotaBytes: number | null;
   localStorage: {
     keyCount: number;
     bytes: number;
@@ -33,27 +31,15 @@ export interface StoredDataStats {
  * The storage line of the App Data drawer, or null when the browser did not
  * report a usage at all.
  *
- * The quota is the total the browser allows the origin, not free space, and
- * browsers that fight fingerprinting report a fixed one regardless of the
- * device (Brave hard-codes 2 GiB, brave/brave-core#6622). A usage past that
- * reported quota is then real, so when usage exceeds the quota only the usage
- * is shown: "3.8 GB used of 2.0 GB allowed" describes nothing that exists.
+ * The quota is not shown: it is the browser's estimate of what the origin
+ * may use, not free space, and it is not always real (Brave hard-codes
+ * 2 GiB to fight fingerprinting, brave/brave-core#6622), so "X of Y"
+ * can read as impossible or as free space that does not exist.
  */
-export function describeStorageUsage(
-  usageBytes: number | null,
-  quotaBytes: number | null,
-): string | null {
+export function describeStorageUsage(usageBytes: number | null): string | null {
   if (usageBytes === null) return null;
 
-  const usage = `${formatBytes(usageBytes)} used`;
-
-  if (quotaBytes === null || usageBytes > quotaBytes) {
-    return `${usage}, downloaded models included.`;
-  }
-
-  return `${usage} of ${formatBytes(
-    quotaBytes,
-  )} allowed, downloaded models included.`;
+  return `${formatBytes(usageBytes)} used, downloaded models included.`;
 }
 
 /**
@@ -81,13 +67,13 @@ export async function collectStoredDataStats(): Promise<StoredDataStats> {
 }
 
 async function readStorageEstimate(): Promise<
-  Pick<StoredDataStats, "usageBytes" | "quotaBytes">
+  Pick<StoredDataStats, "usageBytes">
 > {
   try {
-    const { usage, quota } = await navigator.storage.estimate();
-    return { usageBytes: usage ?? null, quotaBytes: quota ?? null };
+    const { usage } = await navigator.storage.estimate();
+    return { usageBytes: usage ?? null };
   } catch {
-    return { usageBytes: null, quotaBytes: null };
+    return { usageBytes: null };
   }
 }
 

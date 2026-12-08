@@ -30,28 +30,20 @@ describe("formatBytes", () => {
 });
 
 describe("describeStorageUsage", () => {
-  it("names the allowed total next to the usage when it holds", () => {
-    expect(describeStorageUsage(500 * 1024 ** 2, 2 * 1024 ** 3)).toBe(
-      "500 MB used of 2.0 GB allowed, downloaded models included.",
+  it("shows the usage alone, with no quota next to it", () => {
+    // The quota is the browser's estimate of what the origin may use, not free
+    // space, and some browsers report a fixed one (Brave hard-codes 2 GiB), so
+    // it is never shown.
+    expect(describeStorageUsage(500 * 1024 ** 2)).toBe(
+      "500 MB used, downloaded models included.",
     );
-  });
-
-  it("drops the quota when the browser reports one that cannot hold the usage", () => {
-    // Brave hard-codes a 2 GiB quota for anti-fingerprinting, so a model over
-    // 2 GiB reports a usage past it.
-    expect(describeStorageUsage(3.8 * 1024 ** 3, 2 * 1024 ** 3)).toBe(
+    expect(describeStorageUsage(3.8 * 1024 ** 3)).toBe(
       "3.8 GB used, downloaded models included.",
     );
   });
 
-  it("drops the quota when the browser does not report one", () => {
-    expect(describeStorageUsage(500 * 1024 ** 2, null)).toBe(
-      "500 MB used, downloaded models included.",
-    );
-  });
-
   it("reports nothing when there is no usage", () => {
-    expect(describeStorageUsage(null, 2 * 1024 ** 3)).toBeNull();
+    expect(describeStorageUsage(null)).toBeNull();
   });
 });
 
@@ -98,7 +90,6 @@ describe("collectStoredDataStats", () => {
     const stats = await collectStoredDataStats();
 
     expect(stats.usageBytes).toBeNull();
-    expect(stats.quotaBytes).toBeNull();
   });
 
   it("still reports the rest when one store cannot be read", async () => {

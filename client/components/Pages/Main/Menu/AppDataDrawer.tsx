@@ -23,7 +23,6 @@ import ClearDataButton from "./ClearDataButton";
 /** Shown when the numbers could not be read at all. */
 const EMPTY_STATS = {
   usageBytes: null,
-  quotaBytes: null,
   localStorage: { keyCount: 0, bytes: 0 },
   caches: [],
   databases: [],
@@ -83,7 +82,7 @@ export default function AppDataDrawer(drawerProps: DrawerProps) {
                   Storage used by this site
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {describeStorageUsage(stats.usageBytes, stats.quotaBytes) ??
+                  {describeStorageUsage(stats.usageBytes) ??
                     "The browser did not report how much storage this site uses."}
                 </Text>
               </Stack>
