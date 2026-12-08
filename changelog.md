@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-08
+
+- The App Data drawer now refreshes its storage statistics whenever it opens, rather than showing the snapshot from its first opening.
+
 ## 2026-12-07
 
 - The search bar's settings button is now "Search settings", and it holds every search option: results limit, time range, language, and the text and image switches. Those five used to sit in the menu's Search Settings section, each under a paragraph of explanation; here they are labels only, since the panel is a quick stop before pressing Search. History left this panel for the menu.
