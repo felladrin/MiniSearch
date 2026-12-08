@@ -24,6 +24,7 @@ import {
   resolveSourceCommitHash,
   SOURCE_COMMIT_FILE,
 } from "./shared/buildSourceCommit.ts";
+import { lazyPlugins } from "vite-plus";
 
 dotenv.config({ path: [".env", ".env.example"], quiet: true });
 
@@ -49,6 +50,29 @@ function syncedSourceCommit(): string | null {
 
 export default defineConfig((): UserConfig => {
   return {
+    fmt: {},
+    lint: {
+      jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+      rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+      /**
+       * typeAware stays on (the type-aware rules are the value here), but
+       * typeCheck is off: tsrs checks a file subset, and a subset that holds
+       * vite.config.ts without server/helper-git-hash.d.ts reports TS7016
+       * for the ambient declaration, which breaks the pre-commit hook on a
+       * file set that is type-clean under `tsc -p tsconfig.node.json`. The
+       * three `tsc` runs in `npm run lint` are the typecheck gate.
+       */
+      options: { typeAware: true, typeCheck: false },
+    },
+    /**
+     * What the pre-commit hook checks on staged JS/TS files
+     * (`.vite-hooks/pre-commit` runs `vp staged`). The old Husky hook ran
+     * `biome check --write --staged`; `vp check --fix` is the Vite+
+     * equivalent, and lint-staged re-stages the formatted files itself.
+     */
+    staged: {
+      "*.{ts,tsx,js,jsx,mjs,cjs}": "vp check --fix",
+    },
     /**
      * The workers are created with `type: "module"`. Module workers need
      * Chrome 80, Safari 15 or Firefox 114.
@@ -99,7 +123,7 @@ export default defineConfig((): UserConfig => {
       target: "esnext",
       chunkSizeWarningLimit: 5000,
     },
-    plugins: [
+    plugins: lazyPlugins(() => [
       process.env.BASIC_SSL === "true" ? viteBasicSSLPlugin() : undefined,
       viteReactPlugin(),
       {
@@ -164,6 +188,6 @@ export default defineConfig((): UserConfig => {
       visualizer({
         filename: "vite-build-stats.html",
       }),
-    ],
+    ]),
   };
 });

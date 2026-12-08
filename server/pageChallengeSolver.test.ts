@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { HARDENING_FLAGS, PERMISSION_FLAG } from "./pageChallengeSolver.ts";
 
 /**

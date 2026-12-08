@@ -158,7 +158,6 @@ export default function MarkdownRenderer({
         // would change every frame for the growing last block and remount
         // it instead of re-rendering it.
         <MarkdownBlock
-          // biome-ignore lint/suspicious/noArrayIndexKey: append-only block list
           key={index}
           content={block}
           enableCopy={enableCopy}

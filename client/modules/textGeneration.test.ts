@@ -1,5 +1,12 @@
 import gptTokenizer from "gpt-tokenizer";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { addLogEntry } from "./logEntries";
 import { textGenerationFunctions } from "./textGeneration";
 import type { ChatMessage } from "./types";

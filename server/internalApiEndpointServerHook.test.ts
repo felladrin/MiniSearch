@@ -8,7 +8,7 @@ import {
   expect,
   it,
   vi,
-} from "vitest";
+} from "vite-plus/test";
 
 vi.mock("./handleTokenVerification", () => ({
   handleTokenVerification: vi.fn(),

@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 
 beforeEach(() => vi.clearAllMocks());
 

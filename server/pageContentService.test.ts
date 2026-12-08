@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { repository, version } from "../package.json" with { type: "json" };
 
 const scorePassagesMock = vi.hoisted(() => vi.fn());
@@ -579,29 +586,33 @@ describe("selectPassages", () => {
   // indexed and 7289ms scanning, both on the author's machine. Generous enough
   // that CI's v8 coverage and file parallelism cannot trip it, tight enough
   // that restoring the scan does.
-  it("ranks a large page against a large query in bounded time", {
-    timeout: 20_000,
-  }, async () => {
-    // Comparing every term against every word is quadratic in a product the
-    // page controls, and a page of Han has one word per character. This is the
-    // worst case the endpoint accepts: 1.5 MB of Han reaches ranking as
-    // ~500,000 words, against the 2,000-character query limit.
-    const han = (start: number, span: number, count: number) =>
-      Array.from({ length: count }, (_, i) =>
-        String.fromCodePoint(start + (i % span)),
-      ).join("");
+  it(
+    "ranks a large page against a large query in bounded time",
+    {
+      timeout: 20_000,
+    },
+    async () => {
+      // Comparing every term against every word is quadratic in a product the
+      // page controls, and a page of Han has one word per character. This is the
+      // worst case the endpoint accepts: 1.5 MB of Han reaches ranking as
+      // ~500,000 words, against the 2,000-character query limit.
+      const han = (start: number, span: number, count: number) =>
+        Array.from({ length: count }, (_, i) =>
+          String.fromCodePoint(start + (i % span)),
+        ).join("");
 
-    // Disjoint blocks, so no term matches and nothing exits the search early.
-    const passages = splitIntoPassages(han(0x4e00, 8000, 500_000));
-    const query = han(0x3400, 1500, 2000);
+      // Disjoint blocks, so no term matches and nothing exits the search early.
+      const passages = splitIntoPassages(han(0x4e00, 8000, 500_000));
+      const query = han(0x3400, 1500, 2000);
 
-    const startedAt = performance.now();
-    await selectPassages(query, passages, 6000);
-    const elapsed = performance.now() - startedAt;
+      const startedAt = performance.now();
+      await selectPassages(query, passages, 6000);
+      const elapsed = performance.now() - startedAt;
 
-    expect(passages.length).toBeGreaterThan(100);
-    expect(elapsed).toBeLessThan(3000);
-  });
+      expect(passages.length).toBeGreaterThan(100);
+      expect(elapsed).toBeLessThan(3000);
+    },
+  );
 
   it("does not match a query term against a merely similar word", async () => {
     const similar = [

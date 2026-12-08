@@ -59,7 +59,7 @@
 ### Development Experience
 
 - Hot Module Replacement with Vite
-- Biome for consistent formatting and linting
+- Vite+ (Oxlint/Oxfmt) for consistent formatting and linting
 - Comprehensive testing with Vitest and Testing Library
 - Docker-based development environment
 

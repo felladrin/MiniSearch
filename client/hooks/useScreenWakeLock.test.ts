@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { addLogEntry } from "@/modules/logEntries";
 import { useScreenWakeLock } from "./useScreenWakeLock";
 

@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import SearchSettingsMenu from "@/components/Search/Form/SearchSettingsMenu";
 import { settingsPubSub } from "@/modules/pubSub";
 import { defaultSettings } from "@/modules/settings";

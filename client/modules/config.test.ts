@@ -1,5 +1,5 @@
 import type { ServerConfig } from "@shared/serverConfig";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);

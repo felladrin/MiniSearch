@@ -194,11 +194,11 @@ Three channels register built-in side-effect subscribers at module load time for
 
 ## Build and Deployment Pipeline
 
-The build pipeline uses Biome for linting and formatting, TypeScript for type checking, and Vitest for testing. The Docker build compiles native dependencies from source in a builder stage, then copies only the necessary binaries to the final runtime image.
+The build pipeline uses Vite+ (Oxlint for linting, Oxfmt for formatting), TypeScript for type checking, and Vitest for testing. The Docker build compiles native dependencies from source in a builder stage, then copies only the necessary binaries to the final runtime image.
 
 ## Server Hook System
 
-MiniSearch implements all server-side logic as Vite plugin hooks. Each hook registers middleware on Vite's HTTP server, working identically in both dev (`vite`) and production preview (`vite preview`) modes. Hooks are declared in `vite.config.ts` and registered via `configureServer`/`configurePreviewServer` callbacks.
+MiniSearch implements all server-side logic as Vite plugin hooks. Each hook registers middleware on Vite's HTTP server, working identically in both dev (`vp dev`) and production preview (`vp preview`) modes. Hooks are declared in `vite.config.ts` and registered via `configureServer`/`configurePreviewServer` callbacks.
 
 | Hook                            | File                                      | Purpose                                                               |
 | ------------------------------- | ----------------------------------------- | --------------------------------------------------------------------- |
@@ -493,6 +493,7 @@ Two separate Dexie databases handle different persistence needs:
 | PRUNE_INTERVAL       | 10         | Cache writes between LRU prune passes                                                       |
 | METRICS_LOG_INTERVAL | 10         | Operations between hit-rate log entries                                                     |
 | REQUEST_TIMEOUT      | 30,000 ms  | Fetch timeout                                                                               |
+
 - Query hashing: djb2 XOR Murmur algorithm for cache key generation
 - Management operations: `cleanExpiredCache`, `pruneCache`, `ensureIntegrity`
 - Performance monitoring: `cacheMetrics` tracks hit/miss rates for text and image searches

@@ -5,10 +5,10 @@
  * behaviour that motivated picking mmarco-mMiniLMv2-L12-H384-v1. Downloads
  * ~136MB on first run, so it is excluded from the default suite:
  *
- *   npx vitest run --config vitest.integration.config.ts
+ *   npx vp test run --config vitest.integration.config.ts
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   getRerankerStatus,
   rerank,

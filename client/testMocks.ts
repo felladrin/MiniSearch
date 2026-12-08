@@ -6,9 +6,8 @@ import { useSyncExternalStore } from "react";
  * imports and only run their factory later.
  */
 export async function speechToTextMock() {
-  const { DictationError: RealDictationError } = await import(
-    "@/modules/speechToText"
-  );
+  const { DictationError: RealDictationError } =
+    await import("@/modules/speechToText");
   return {
     DictationError: RealDictationError,
     getDictationEngine: vi.fn(() => "wasm" as const),

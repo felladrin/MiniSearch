@@ -2,7 +2,14 @@ import { MantineProvider } from "@mantine/core";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Dexie from "dexie";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { addLogEntry } from "@/modules/logEntries";
 import { clearWllamaCache } from "@/modules/wllama";
 import ClearDataButton from "./ClearDataButton";

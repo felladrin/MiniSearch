@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { buildActivity, intensityLevel } from "./searchActivity";
 
 /** Local timestamp for a given calendar day (noon avoids DST edges). */

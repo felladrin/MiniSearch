@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mockArgon2Verify = vi.fn();
 const mockConsumeRateLimitPoint = vi.fn();
@@ -52,9 +52,8 @@ import { argon2idHash as makeValidAccessKeyHash } from "./accessKeyTestUtils";
 
 /** Imports the hook, registers it, and returns its middleware. */
 async function getRegisteredHandler() {
-  const { validateAccessKeyServerHook } = await import(
-    "./validateAccessKeyServerHook"
-  );
+  const { validateAccessKeyServerHook } =
+    await import("./validateAccessKeyServerHook");
   const use = vi.fn();
   validateAccessKeyServerHook({ middlewares: { use } } as never);
   return use.mock.calls[0][0] as (

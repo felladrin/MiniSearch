@@ -2,7 +2,14 @@ import fs from "node:fs";
 import os from "node:os";
 import { Tokenizer } from "@huggingface/tokenizers";
 import { InferenceSession } from "onnxruntime-node";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import {
   getRerankerStatus,
   parseCpuFlags,

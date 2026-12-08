@@ -1,6 +1,13 @@
 import { MantineProvider } from "@mantine/core";
 import { act, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import {
   chatGenerationStatePubSub,
   chatInputPubSub,
@@ -86,12 +93,10 @@ vi.mock("./MessageList", () => ({
 }));
 
 const { generateChatResponse } = await import("@/modules/textGeneration");
-const { generateFollowUpQuestion } = await import(
-  "@/modules/followUpQuestions"
-);
-const { persistChatConversation, runFollowUpSearch } = await import(
-  "@/modules/chatHelpers"
-);
+const { generateFollowUpQuestion } =
+  await import("@/modules/followUpQuestions");
+const { persistChatConversation, runFollowUpSearch } =
+  await import("@/modules/chatHelpers");
 const { getCurrentSearchRunId } = await import("@/modules/history");
 const { addLogEntry } = await import("@/modules/logEntries");
 const { notifications } = await import("@mantine/notifications");

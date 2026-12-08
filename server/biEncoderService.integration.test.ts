@@ -4,14 +4,14 @@
  * Exercises the real bi-encoder end to end. Downloads ~460MB on first run, so
  * it is excluded from the default suite:
  *
- *   npx vitest run --config vitest.integration.config.ts biEncoder
+ *   npx vp test run --config vitest.integration.config.ts biEncoder
  */
 
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Worker } from "node:worker_threads";
 import type { Tokenizer } from "@huggingface/tokenizers";
 import { type InferenceSession, Tensor } from "onnxruntime-node";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   getBiEncoderStatus,
   scorePassages,

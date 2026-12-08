@@ -27,13 +27,30 @@ docker compose exec development-server npm run lint
 
 This runs:
 
-- Biome (formatting/linting)
+- Vite+ check (Oxlint linting, Oxfmt formatting)
 - TypeScript (type checking)
 - knip (dead code detection)
 - jscpd (copy-paste detection)
 - Custom architectural linter
 - `doc-gardening.cjs` (documentation checks)
 - `documentation-validator.cjs` (documentation validation)
+
+### Upgrading a checkout from before the Vite+ migration
+
+The pre-commit hook moved from Husky to Vite+ (`vp hooks`). An existing checkout keeps `core.hooksPath` pointing at the old `.husky/_` shims, which reference the removed husky package, so the hook is broken or silently inactive until you switch it once:
+
+```bash
+vp hooks enable --replace-husky
+```
+
+That command skips when the repository has more than one worktree registered, printing `core.hooksPath is already set to ".husky/_", skipping` and changing nothing (deleting the untracked `.husky/` leftover and running `vp config` skips the same way). Unset the old path first in that case:
+
+```bash
+git config --unset core.hooksPath
+vp hooks enable
+```
+
+`vp hooks status` reports the result: `core.hooksPath` has to read `.vite-hooks/_ (Vite+ dispatcher)`.
 
 ## Reporting Bugs
 

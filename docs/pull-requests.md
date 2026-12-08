@@ -2,7 +2,7 @@
 
 ## PR Requirements
 
-- Ensure `npm run lint` passes (Biome, TypeScript, knip, jscpd, architectural linter, documentation validator)
+- Ensure `npm run lint` passes (Vite+ check, TypeScript, knip, jscpd, architectural linter, documentation validator)
 - Keep PRs focused on a single feature or fix
 - Include clear descriptions and screenshots for UI changes
 - Write descriptive commit messages using conventional commits
@@ -15,7 +15,7 @@ A new built-in fallback provider in `server/fallbackSearchService.ts` has to hav
 
 ## Review Process
 
-- Automated checks run on all PRs (Biome formatting/linting, TypeScript type checking, knip dead code detection, jscpd copy-paste detection, architectural linter, documentation validation, npm audit for dependency vulnerabilities, Gitleaks secret scanning)
+- Automated checks run on all PRs (Vite+ formatting/linting, TypeScript type checking, knip dead code detection, jscpd copy-paste detection, architectural linter, documentation validation, npm audit for dependency vulnerabilities, Gitleaks secret scanning)
 - Human review optional but encouraged for complex changes
 - Agent-to-agent review is primary mechanism
 - Short-lived PRs preferred
@@ -32,7 +32,7 @@ docker compose exec development-server npm run lint
 
 This comprehensive check includes:
 
-- **Biome**: Code formatting and linting
+- **Vite+ (Oxlint/Oxfmt)**: Code linting and formatting
 - **TypeScript**: Type checking with strict mode
 - **knip**: Dead code detection
 - **jscpd**: Copy-paste detection

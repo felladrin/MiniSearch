@@ -34,6 +34,9 @@ const NATIVE_MODULES = [
   "@wllama/wllama",
   "hash-wasm",
   "onnxruntime-node",
+  // The vp CLI is a Rust binary, and the production image starts its preview
+  // server through it, so it runs with the application's privileges.
+  "vite-plus",
 ];
 
 // A single exact version, optionally with a prerelease tag. Anything with a

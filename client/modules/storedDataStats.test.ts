@@ -1,5 +1,12 @@
 import Dexie from "dexie";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { formatBytes } from "./formatBytes";
 import { collectStoredDataStats } from "./storedDataStats";
 

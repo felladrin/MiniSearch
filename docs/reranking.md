@@ -194,7 +194,7 @@ The `O4` (fp16) export loads without complaint but is slower than fp32 on CPU, s
 `server/rerankerService.integration.test.ts` loads the real model and asserts ranking quality against English and Portuguese fixtures. It downloads ~136MB, the model plus a 17MB sentencepiece tokenizer, so it is excluded from the default suite:
 
 ```sh
-npx vitest run --config vitest.integration.config.ts
+npx vp test run --config vitest.integration.config.ts
 ```
 
 ## Error Handling

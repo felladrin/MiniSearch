@@ -28,7 +28,7 @@ The development server includes:
 - Full dev tools and source maps
 - Live code watching with volume mounts
 - Integrated SearXNG search service
-- Biome formatting and linting on save
+- Vite+ (Oxlint/Oxfmt) formatting and linting
 
 ### Production
 
@@ -56,7 +56,7 @@ The Docker container runs three services concurrently:
 ### Startup Sequence
 
 1. SearXNG webapp launches in background from `/usr/local/searxng/searxng-src`
-2. Node.js server starts (dev: `npm run dev` with HMR; production: `node_modules/.bin/vite preview --host`, since the production image ships without npm)
+2. Node.js server starts (dev: `npm run dev` with HMR; production: `node_modules/.bin/vp preview --host`, since the production image ships without npm)
 
 Development mode overrides the container command to run `npm install && npm run dev` before starting.
 

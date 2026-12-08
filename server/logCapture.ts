@@ -1,5 +1,5 @@
 import debug from "debug";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 /**
  * Captures what a module logs. `debug` resolves its writer at call time, so

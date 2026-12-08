@@ -1,5 +1,12 @@
 import { argon2Verify } from "hash-wasm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);

@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 // `existsSync` is mocked so that if the read-from-file path ever comes back,
 // this file fails on the assertion below rather than on a missing mock.
@@ -87,9 +94,8 @@ describe("searchToken", () => {
   });
 
   it("should serve the new token after regenerating it", async () => {
-    const { getSearchToken, regenerateSearchToken } = await import(
-      "./searchToken"
-    );
+    const { getSearchToken, regenerateSearchToken } =
+      await import("./searchToken");
 
     const firstToken = getSearchToken();
     regenerateSearchToken();
@@ -142,9 +148,8 @@ describe("hasSearchTokenFileChanged", () => {
   });
 
   it("should be false while the file still holds this process's token", async () => {
-    const { getSearchToken, hasSearchTokenFileChanged } = await import(
-      "./searchToken"
-    );
+    const { getSearchToken, hasSearchTokenFileChanged } =
+      await import("./searchToken");
 
     const token = getSearchToken();
     mockReadFileSync.mockReturnValue(token);
@@ -153,9 +158,8 @@ describe("hasSearchTokenFileChanged", () => {
   });
 
   it("should be true once another process rewrites the file", async () => {
-    const { getSearchToken, hasSearchTokenFileChanged } = await import(
-      "./searchToken"
-    );
+    const { getSearchToken, hasSearchTokenFileChanged } =
+      await import("./searchToken");
 
     getSearchToken();
     mockReadFileSync.mockReturnValue("token-from-another-process");
@@ -164,9 +168,8 @@ describe("hasSearchTokenFileChanged", () => {
   });
 
   it("should be true when the file is gone", async () => {
-    const { getSearchToken, hasSearchTokenFileChanged } = await import(
-      "./searchToken"
-    );
+    const { getSearchToken, hasSearchTokenFileChanged } =
+      await import("./searchToken");
 
     getSearchToken();
     mockReadFileSync.mockImplementation(() => {

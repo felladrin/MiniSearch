@@ -5,7 +5,14 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { PreviewServer } from "vite";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 const model = vi.hoisted(() => ({
   healthy: true,
@@ -85,12 +92,10 @@ beforeEach(async () => {
   );
   const { addVerifiedToken } = await import("./verifiedTokens.ts");
   addVerifiedToken("fixture-session");
-  const { searchEndpointServerHook } = await import(
-    "./searchEndpointServerHook.ts"
-  );
-  const { statusEndpointServerHook } = await import(
-    "./statusEndpointServerHook.ts"
-  );
+  const { searchEndpointServerHook } =
+    await import("./searchEndpointServerHook.ts");
+  const { statusEndpointServerHook } =
+    await import("./statusEndpointServerHook.ts");
   const handlers: Handler[] = [];
   const host = {
     middlewares: { use: (handler: Handler) => handlers.push(handler) },

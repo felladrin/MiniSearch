@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
 type StoreModule = typeof import("./searchExcerptStore");
 let rememberSearchExcerpts: StoreModule["rememberSearchExcerpts"];
@@ -7,9 +14,8 @@ let recallSearchExcerpts: StoreModule["recallSearchExcerpts"];
 beforeEach(async () => {
   // A fresh store per test, since the entries are module state.
   vi.resetModules();
-  ({ rememberSearchExcerpts, recallSearchExcerpts } = await import(
-    "./searchExcerptStore"
-  ));
+  ({ rememberSearchExcerpts, recallSearchExcerpts } =
+    await import("./searchExcerptStore"));
 });
 
 afterEach(() => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { addLogEntry, logEntriesPubSub, MAX_LOG_ENTRIES } from "./logEntries";
 
 const [updateLogEntries, , getLogEntries] = logEntriesPubSub;

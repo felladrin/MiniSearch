@@ -22,10 +22,10 @@
  *   EVAL_LLM_BASE_URL=https://api.openai.com/v1 \
  *   EVAL_LLM_MODEL=gpt-4o-mini \
  *   EVAL_JUDGE_MODEL=gpt-4o \
- *   npx vitest run --config vitest.eval.config.ts answer
+ *   npx vp test run --config vitest.eval.config.ts answer
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { z } from "zod";
 import { buildMessagesForGolden, type ChatMessage } from "./goldenPrompt.ts";
 import { goldenQueries } from "./goldenSet.ts";
