@@ -95,8 +95,8 @@ export function validateAccessKeyServerHook<
               isValid = true;
               break;
             }
-          } catch (error) {
-            void error;
+          } catch {
+            // This key failed verification; the loop tries the next one.
           }
         }
 

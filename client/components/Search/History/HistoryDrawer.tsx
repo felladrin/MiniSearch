@@ -72,11 +72,11 @@ export default function HistoryDrawer({
   };
 
   const handlePin = (searchId: number) => {
-    togglePin(searchId);
+    void togglePin(searchId);
   };
 
   const handleDelete = (searchId: number) => {
-    deleteEntry(searchId);
+    void deleteEntry(searchId);
     setPendingDeleteId(null);
   };
 

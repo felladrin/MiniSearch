@@ -377,7 +377,7 @@ export async function searchAndRespond() {
   updateImageSearchResults([]);
   // Image writes add to the stored list, so a retry on this run starts it
   // over too; the old attempt's images stay off the screen and out of history.
-  updateSearchResults(searchRunId, { type: "image", items: [] });
+  void updateSearchResults(searchRunId, { type: "image", items: [] });
 
   updateChatMessages([]);
 
@@ -821,7 +821,7 @@ async function startTextSearch(query: string, invocation: number) {
       }
 
       if (isRunCurrent()) {
-        updateSearchResults(searchRunId, {
+        void updateSearchResults(searchRunId, {
           type: "text",
           items: textResults.map(([title, snippet, url]) => ({
             title,
@@ -873,7 +873,7 @@ async function startTextSearch(query: string, invocation: number) {
         );
       }
     } else {
-      startImageSearch(
+      void startImageSearch(
         searchQuery,
         results,
         searchRunId,
@@ -922,7 +922,7 @@ async function startImageSearch(
 
     if (isRunCurrent()) {
       // After what a follow-up already stored, as on screen.
-      mergeSearchImageResults(
+      void mergeSearchImageResults(
         searchRunId,
         {
           type: "image",

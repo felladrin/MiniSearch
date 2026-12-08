@@ -201,8 +201,8 @@ export async function verifyTokenAndRateLimit(
         hash: token,
       });
       didComparisonRun = true;
-    } catch (error) {
-      void error;
+    } catch {
+      // A throw leaves no verdict, so isValidToken stays false.
     }
 
     if (!isValidToken) {

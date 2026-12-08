@@ -55,7 +55,7 @@ export const useOpenAiModels = (settings: Settings) => {
       }
     }
 
-    fetchOpenAiModels();
+    void fetchOpenAiModels();
     return () => controller.abort();
   }, [
     settings.inferenceType,

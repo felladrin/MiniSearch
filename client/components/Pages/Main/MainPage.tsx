@@ -65,7 +65,7 @@ export default function MainPage() {
                       showEnableAiResponsePrompt: false,
                       enableAiResponse: true,
                     });
-                    searchAndRespond();
+                    void searchAndRespond();
                   }}
                   onDecline={() =>
                     setSettings({

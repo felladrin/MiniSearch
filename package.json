@@ -16,7 +16,7 @@
     "start": "vp preview",
     "build": "vp build",
     "dev": "vp dev",
-    "lint": "vp check && tsc && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.eval.json --noEmit && knip && jscpd client server --ignore-pattern \"**/dist/**\" --threshold 0 && node scripts/architectural-linter.cjs && node scripts/doc-gardening.cjs && node scripts/documentation-validator.cjs",
+    "lint": "vp check --deny-warnings && tsc && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.eval.json --noEmit && knip && jscpd client server --ignore-pattern \"**/dist/**\" --threshold 0 && node scripts/architectural-linter.cjs && node scripts/doc-gardening.cjs && node scripts/documentation-validator.cjs",
     "format": "vp fmt",
     "format:check": "vp fmt --check",
     "prepare": "vp config --no-agent",

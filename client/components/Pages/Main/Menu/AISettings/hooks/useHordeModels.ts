@@ -40,7 +40,7 @@ export const useHordeModels = (settings: Settings) => {
       }
     }
 
-    fetchAvailableHordeModels();
+    void fetchAvailableHordeModels();
     return () => controller.abort();
   }, [settings.inferenceType]);
 

@@ -18,8 +18,8 @@ export async function getSearchTokenHash() {
       addLogEntry("Using cached search token hash");
       return lastSearchTokenHash;
     }
-  } catch (error) {
-    void error;
+  } catch {
+    // An unverifiable cached hash is replaced by a fresh one below.
   }
 
   const salt = new Uint8Array(16);

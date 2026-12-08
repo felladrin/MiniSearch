@@ -74,8 +74,7 @@ export function hasSearchTokenFileChanged() {
 
   try {
     return readFileSync(getSearchTokenFilePath(), "utf8") !== processToken;
-  } catch (error) {
-    void error;
+  } catch {
     return true;
   }
 }

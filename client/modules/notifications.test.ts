@@ -102,6 +102,19 @@ describe("notifications module", () => {
         vi.useRealTimers();
       }
     });
+
+    it("falls back to default if the browser rejects the request", async () => {
+      MockNotification.permission = "default";
+      MockNotification.requestPermission.mockRejectedValue(
+        new Error("permission prompt failed"),
+      );
+      vi.stubGlobal("Notification", MockNotification);
+
+      const result = await requestNotificationPermission();
+
+      expect(result).toBe("default");
+      expect(MockNotification.requestPermission).toHaveBeenCalledOnce();
+    });
   });
 
   describe("showAiCompleteNotification", () => {

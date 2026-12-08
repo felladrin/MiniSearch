@@ -107,7 +107,7 @@ function useInitializeSettings(config: ConfigState) {
   const [hasWebGpu, setHasWebGpu] = useState<boolean>();
 
   useEffect(() => {
-    webGpuSupport.then(setHasWebGpu);
+    void webGpuSupport.then(setHasWebGpu);
   }, []);
 
   useEffect(() => {
@@ -155,7 +155,7 @@ function useAccessKeyValidation(config: ConfigState) {
       return;
     }
 
-    verifyStoredAccessKey(config.accessKeyTimeoutHours).then((isValid) =>
+    void verifyStoredAccessKey(config.accessKeyTimeoutHours).then((isValid) =>
       setState({
         hasValidatedAccessKey: isValid,
         isCheckingStoredKey: false,

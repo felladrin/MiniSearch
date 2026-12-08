@@ -84,6 +84,7 @@ describe("needsModelDownloadGate", () => {
 
 describe("generateReplyToMessages", () => {
   it("drops the oldest messages that do not fit the context, starting on a user message", async () => {
+    // oxlint-disable-next-line typescript/unbound-method -- vi.mocked only types an already-mocked function
     vi.mocked(gptTokenizer.encode).mockImplementation((text: string) =>
       Array.from(text, () => 1),
     );
@@ -95,6 +96,7 @@ describe("generateReplyToMessages", () => {
         { role: "user", content: "question" },
       ]);
     } finally {
+      // oxlint-disable-next-line typescript/unbound-method -- vi.mocked only types an already-mocked function
       vi.mocked(gptTokenizer.encode).mockImplementation(() => [1, 2, 3]);
     }
 

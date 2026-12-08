@@ -59,7 +59,7 @@ export function useScreenWakeLock(isActive: boolean) {
       }
     };
 
-    acquireWakeLock();
+    void acquireWakeLock();
     document.addEventListener("visibilitychange", acquireWakeLock);
 
     return () => {

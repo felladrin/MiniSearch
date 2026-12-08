@@ -27,7 +27,7 @@ vi.mock("create-pubsub/react", async () =>
 /** Turns dictation on or off in the settings the button subscribes to. */
 async function setDictationSetting(enableDictation: boolean) {
   const { settingsPubSub } = await import("@/modules/pubSub");
-  settingsPubSub[0]({ ...(settingsPubSub[2]?.() ?? {}), enableDictation });
+  settingsPubSub[0]({ ...settingsPubSub[2]?.(), enableDictation });
 }
 
 /** Presses the button and returns the callbacks it handed the engine. */
@@ -129,7 +129,7 @@ it("hides when the setting is off", async () => {
 it("passes the local-model preference through to the engine", async () => {
   const { settingsPubSub } = await import("@/modules/pubSub");
   settingsPubSub[0]({
-    ...(settingsPubSub[2]?.() ?? {}),
+    ...settingsPubSub[2]?.(),
     enableLocalDictationModel: false,
   });
   try {
@@ -142,7 +142,7 @@ it("passes the local-model preference through to the engine", async () => {
     expect(getDictationEngine).toHaveBeenCalledWith(false);
   } finally {
     settingsPubSub[0]({
-      ...(settingsPubSub[2]?.() ?? {}),
+      ...settingsPubSub[2]?.(),
       enableLocalDictationModel: true,
     });
   }

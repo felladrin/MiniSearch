@@ -716,8 +716,8 @@ const searchService = {
           missMetric: "textMisses",
         },
         {
-          hashQuery: this.hashQuery,
-          performSearch: this.performSearch,
+          hashQuery: this.hashQuery.bind(this),
+          performSearch: this.performSearch.bind(this),
         },
       );
     } catch (error) {
@@ -750,8 +750,8 @@ const searchService = {
           missMetric: "imageMisses",
         },
         {
-          hashQuery: this.hashQuery,
-          performSearch: this.performSearch,
+          hashQuery: this.hashQuery.bind(this),
+          performSearch: this.performSearch.bind(this),
         },
       );
     } catch (error) {
@@ -766,7 +766,7 @@ const searchService = {
 
   async clearSearchCache(): Promise<void> {
     try {
-      await db.close();
+      db.close();
       await db.delete();
       db.resetCacheWriteCount();
       await db.open();

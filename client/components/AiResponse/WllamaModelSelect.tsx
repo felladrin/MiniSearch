@@ -22,7 +22,7 @@ export default function WllamaModelSelect({
   );
 
   const refreshDownloadedModelIds = useCallback(() => {
-    getDownloadedWllamaModelIds().then(setDownloadedModelIds);
+    void getDownloadedWllamaModelIds().then(setDownloadedModelIds);
   }, []);
 
   useEffect(() => {

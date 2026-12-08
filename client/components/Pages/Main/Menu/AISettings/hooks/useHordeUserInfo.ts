@@ -53,7 +53,7 @@ export const useHordeUserInfo = (settings: Settings) => {
       }
     }
 
-    fetchUserInfo();
+    void fetchUserInfo();
     return () => controller.abort();
   }, [settings.inferenceType, settings.hordeApiKey]);
 

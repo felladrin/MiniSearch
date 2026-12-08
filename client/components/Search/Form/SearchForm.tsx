@@ -152,7 +152,7 @@ export default memo(function SearchForm({
           addLogEntry(`Failed to add search to history: ${error}`);
         }
 
-        searchAndRespond();
+        void searchAndRespond();
       }
     };
 
@@ -239,7 +239,7 @@ export default memo(function SearchForm({
       addLogEntry(`Failed to add search to history: ${error}`);
     }
 
-    searchAndRespond();
+    void searchAndRespond();
 
     addLogEntry(
       `User submitted a search with ${queryToEncode.length} characters length`,
@@ -254,7 +254,7 @@ export default memo(function SearchForm({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    startSearching();
+    void startSearching();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

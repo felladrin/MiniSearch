@@ -1657,7 +1657,7 @@ export async function fetchPageContents(
 ): Promise<PageContent[]> {
   const results = await Promise.all(
     urls.map(
-      (url) =>
+      async (url) =>
         pageFromSearchExcerpts(query, url) ?? fetchPageContent(url, breaker),
     ),
   );

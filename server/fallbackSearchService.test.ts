@@ -44,7 +44,9 @@ function queueAllKeylessProviders() {
 
 /** The URLs every queued request went to, in call order. */
 function requestedUrls() {
-  return fetchMock.mock.calls.map(([requestUrl]) => String(requestUrl));
+  return fetchMock.mock.calls.map(([requestUrl]) =>
+    String(requestUrl as string),
+  );
 }
 
 const SESSION_ID = "session-from-step-one";
@@ -212,7 +214,7 @@ function requestBody(index: number): {
   };
 } {
   const [, init] = fetchMock.mock.calls[index];
-  return JSON.parse(String(init?.body));
+  return JSON.parse(String(init?.body as string));
 }
 
 function requestHeaders(index: number): Record<string, string> {
@@ -471,7 +473,7 @@ describe("choosing the provider", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
     for (const [requestUrl] of fetchMock.mock.calls) {
-      expect(String(requestUrl)).toBe(PARALLEL_URL);
+      expect(String(requestUrl as string)).toBe(PARALLEL_URL);
     }
     expect(requestBody(2).params?.name).toBe("web_search");
   });
@@ -484,7 +486,7 @@ describe("choosing the provider", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     for (const [requestUrl] of fetchMock.mock.calls) {
-      expect(String(requestUrl)).toBe(YOUCOM_KEYLESS_URL);
+      expect(String(requestUrl as string)).toBe(YOUCOM_KEYLESS_URL);
     }
     expect(requestBody(1).params?.name).toBe("you-search");
     expect(requestBody(1).params?.arguments).toEqual({
@@ -529,7 +531,7 @@ describe("choosing the provider", () => {
     await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
 
     for (const [requestUrl] of fetchMock.mock.calls) {
-      expect(String(requestUrl)).toBe(YOUCOM_AUTHENTICATED_URL);
+      expect(String(requestUrl as string)).toBe(YOUCOM_AUTHENTICATED_URL);
     }
     for (const index of [0, 1]) {
       expect(requestHeaders(index).Authorization).toBe("Bearer ***");
@@ -1290,7 +1292,9 @@ function mockYoucom(web: unknown[]) {
 }
 
 function requestUrls(): string[] {
-  return fetchMock.mock.calls.map(([requestUrl]) => String(requestUrl));
+  return fetchMock.mock.calls.map(([requestUrl]) =>
+    String(requestUrl as string),
+  );
 }
 
 function rateLimited(headers: Record<string, string> = {}) {
@@ -1915,7 +1919,7 @@ describe("Keenable", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     for (const [index, [requestUrl]] of fetchMock.mock.calls.entries()) {
-      expect(String(requestUrl)).toBe(KEENABLE_KEYLESS_URL);
+      expect(String(requestUrl as string)).toBe(KEENABLE_KEYLESS_URL);
       expect(requestHeaders(index)["X-Keenable-Title"]).toBe("MiniSearch");
       expect(requestHeaders(index)["X-API-Key"]).toBeUndefined();
       expect(requestHeaders(index).Authorization).toBeUndefined();
@@ -1935,7 +1939,7 @@ describe("Keenable", () => {
     await runKeenable([]);
 
     for (const [index, [requestUrl]] of fetchMock.mock.calls.entries()) {
-      expect(String(requestUrl)).toBe(KEENABLE_AUTHENTICATED_URL);
+      expect(String(requestUrl as string)).toBe(KEENABLE_AUTHENTICATED_URL);
       expect(requestHeaders(index)["X-API-Key"]).toBe("keenable-test-value");
       expect(requestHeaders(index).Authorization).toBeUndefined();
     }
@@ -2050,9 +2054,12 @@ describe("the custom provider", () => {
     await fetchFallbackTextResults(query, 5, FULL_BUDGET_MS);
 
     const [requestUrl, init] = fetchMock.mock.calls[0];
-    expect(String(requestUrl)).toBe(CUSTOM_URL);
+    expect(String(requestUrl as string)).toBe(CUSTOM_URL);
     expect(init?.method).toBe("POST");
-    expect(JSON.parse(String(init?.body))).toEqual({ q: query, count: 5 });
+    expect(JSON.parse(String(init?.body as string))).toEqual({
+      q: query,
+      count: 5,
+    });
     expect(requestHeaders(0)["Content-Type"]).toBe("application/json");
   });
 
@@ -2269,7 +2276,9 @@ describe("the custom provider", () => {
       replyWith([{ ...source(1), title: "PRIVATE RESPONSE TITLE" }]);
       await fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS);
       fetchMock.mockRejectedValueOnce(
-        new TypeError(`cannot fetch ${String(fetchMock.mock.calls[0][0])}`),
+        new TypeError(
+          `cannot fetch ${String(fetchMock.mock.calls[0][0] as string)}`,
+        ),
       );
       await expect(
         fetchFallbackTextResults(QUERY, 10, FULL_BUDGET_MS),

@@ -1609,7 +1609,7 @@ describe("fetchSupplementarySearXNG", () => {
       "week",
     );
 
-    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0] as string));
     expect(url.searchParams.get("time_range")).toBe("week");
   });
 
@@ -1626,7 +1626,7 @@ describe("fetchSupplementarySearXNG", () => {
       "pt-BR",
     );
 
-    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0] as string));
     expect(url.searchParams.get("language")).toBe("pt-BR");
   });
 

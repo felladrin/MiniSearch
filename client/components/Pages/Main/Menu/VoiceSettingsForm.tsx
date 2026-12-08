@@ -46,9 +46,11 @@ export default function VoiceSettingsForm() {
     let cancelled = false;
 
     const updateVoices = () => {
-      listVoices(undefined, settings.textToSpeechEngine).then((options) => {
-        if (!cancelled) setVoiceOptions(options);
-      });
+      void listVoices(undefined, settings.textToSpeechEngine).then(
+        (options) => {
+          if (!cancelled) setVoiceOptions(options);
+        },
+      );
     };
 
     updateVoices();

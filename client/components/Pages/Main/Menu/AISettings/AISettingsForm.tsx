@@ -42,7 +42,7 @@ export default function AISettingsForm() {
   const inferenceTypes = getInferenceTypes(serverConfig);
 
   useEffect(() => {
-    getConfig()
+    void getConfig()
       .catch(() => FALLBACK_CONFIG)
       .then(setServerConfig);
   }, []);

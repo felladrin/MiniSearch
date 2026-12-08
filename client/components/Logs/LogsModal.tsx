@@ -47,7 +47,6 @@ export default function LogsModal({
   );
 
   useEffect(() => {
-    void filterText;
     setPage(1);
   }, [filterText]);
 

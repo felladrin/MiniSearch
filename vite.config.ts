@@ -53,7 +53,27 @@ export default defineConfig((): UserConfig => {
     fmt: {},
     lint: {
       jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-      rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+      rules: {
+        "vite-plus/prefer-vite-plus-imports": "error",
+        /**
+         * Catch clauses type their error as `unknown`, and the codebase logs
+         * it through template literals. `allow` replaces the defaults, so the
+         * built-in Error, URL and URLSearchParams are listed back alongside
+         * `unknown`; the rule still catches objects, arrays and functions
+         * interpolated into a string.
+         */
+        "typescript/restrict-template-expressions": [
+          "warn",
+          {
+            allow: [
+              {
+                from: "lib",
+                name: ["unknown", "Error", "URL", "URLSearchParams"],
+              },
+            ],
+          },
+        ],
+      },
       /**
        * typeAware stays on (the type-aware rules are the value here), but
        * typeCheck is off: tsrs checks a file subset, and a subset that holds
