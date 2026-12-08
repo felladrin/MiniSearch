@@ -4,6 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-12-08
 
+- The icon button next to Search now shows "Search parameters" on its tooltip, and the Menu button is a hamburger icon with a "Menu" tooltip. Both take the same square, so the Search button sits exactly centered between them.
 - The App Data drawer now refreshes its storage statistics whenever it opens, rather than showing the snapshot from its first opening.
 - The App Data storage line shows only what the site uses, as in "3.8 GB used, downloaded models included". It used to print a quota next to the usage ("3.8 GB of 2.0 GB available"), but the quota is the browser's estimate of what the site may store, not free space, and some browsers report a fixed one to fight fingerprinting (Brave hard-codes 2 GiB), which made the line read as impossible.
 
