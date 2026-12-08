@@ -59,7 +59,7 @@ describe("MenuButton", () => {
       screen
         .getAllByRole("button")
         .map((button) => button.textContent)
-        .filter((text) => text !== null && text !== "Menu"),
+        .filter((text) => text !== null && text !== ""),
     ).toEqual([
       "AI Settings",
       "Interface Settings",
@@ -92,7 +92,7 @@ describe("MenuButton", () => {
     await user.click(menuButton());
     await user.click(item("Search History"));
 
-    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(item("Search History")).not.toBeVisible();
   });
 
   it("closes the surface again from the item that opened it", async () => {

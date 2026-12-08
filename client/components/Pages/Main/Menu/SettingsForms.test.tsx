@@ -18,7 +18,7 @@ const [updateSettings, , getSettings] = settingsPubSub;
 
 /** Opens the search settings panel, so its controls can be reached. */
 function openSearchSettings() {
-  fireEvent.click(screen.getByRole("button", { name: "Search settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Search parameters" }));
 }
 
 function toggle(name: RegExp) {

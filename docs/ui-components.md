@@ -223,7 +223,7 @@ function SearchForm({ query, updateQuery, additionalButtons }: SearchFormProps) 
 
 **Responsibility:** Holds every search option, behind one button next to Search
 
-A `Popover` whose anchor is an icon button labelled "Search settings". Pressing
+A `Popover` whose anchor is an icon button labelled "Search parameters". Pressing
 it shows the panel; pressing it again, clicking outside, or pressing Escape
 hides it. `Popover` rather than `Collapse` because the panel must not shove the
 answer down while it is being read, and rather than `Menu` because its rows
@@ -384,7 +384,8 @@ function AiResponseSection() {
 
 **Responsibility:** The app's settings and data, behind one dropdown
 
-A `DropdownPanel` anchored on the `Menu` button, listing what it opens:
+A `DropdownPanel` anchored on the icon-only `Menu` button, listing what it
+opens:
 
 - **AI Settings** — `AISettingsForm`: model selection, inference type, reasoning markers (sampling parameters such as temperature are hardcoded, not user-configurable)
 - **Interface Settings** — `InterfaceSettingsForm`: UI preferences

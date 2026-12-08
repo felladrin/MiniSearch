@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 async function openSearchSettings(page: Page) {
-  const control = page.getByRole("button", { name: "Search settings" });
+  const control = page.getByRole("button", { name: "Search parameters" });
   // The panel closes on a second press, so only open it when it is shut.
   if ((await control.getAttribute("aria-expanded")) !== "true") {
     await control.click();

@@ -122,7 +122,7 @@ describe("SearchForm component", () => {
     renderSearchForm("hello", vi.fn());
     await screen.findByRole("textbox");
 
-    await user.click(screen.getByRole("button", { name: "Search settings" }));
+    await user.click(screen.getByRole("button", { name: "Search parameters" }));
 
     const timeRange = screen.getByRole("combobox", { name: /time range/i });
     expect(timeRange).toHaveValue("Anytime");
