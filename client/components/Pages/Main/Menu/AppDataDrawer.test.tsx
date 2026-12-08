@@ -5,7 +5,8 @@ import AppDataDrawer from "./AppDataDrawer";
 
 const collectStoredDataStats = vi.fn();
 
-vi.mock("@/modules/storedDataStats", () => ({
+vi.mock("@/modules/storedDataStats", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/storedDataStats")>()),
   collectStoredDataStats: () => collectStoredDataStats(),
 }));
 
@@ -16,7 +17,6 @@ vi.mock("./ClearDataButton", () => ({
 function mockStats(stats: Record<string, unknown>) {
   collectStoredDataStats.mockResolvedValue({
     usageBytes: 5 * 1024 * 1024,
-    quotaBytes: 1024 ** 3,
     localStorage: { keyCount: 3, bytes: 2048 },
     caches: [{ name: "wllama", entryCount: 2 }],
     databases: [
@@ -49,14 +49,10 @@ describe("AppDataDrawer", () => {
 
   it("shows what the app holds, with the button that takes it away", async () => {
     mockStats({});
-    await renderDrawer(
-      /5\.0 MB of 1\.0 GB available, downloaded models included\./,
-    );
+    await renderDrawer(/5\.0 MB used, downloaded models included\./);
 
     expect(
-      screen.getByText(
-        /5\.0 MB of 1\.0 GB available, downloaded models included/,
-      ),
+      screen.getByText(/5\.0 MB used, downloaded models included/),
     ).toBeVisible();
     expect(screen.getByText(/^3 keys, 2\.0 KB/)).toBeVisible();
     expect(screen.getByText("wllama")).toBeVisible();
@@ -89,7 +85,7 @@ describe("AppDataDrawer", () => {
   });
 
   it("says so when the browser will not report the storage used", async () => {
-    mockStats({ usageBytes: null, quotaBytes: null });
+    mockStats({ usageBytes: null });
     await renderDrawer(/The browser did not report/);
 
     expect(
