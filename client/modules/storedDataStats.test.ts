@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { formatBytes } from "./formatBytes";
 import {
   collectStoredDataStats,
@@ -83,6 +84,7 @@ describe("collectStoredDataStats", () => {
 
   it("reports no storage estimate when the browser does not answer", async () => {
     vi.stubGlobal("navigator", {
+      // oxlint-disable-next-line typescript/no-misused-spread -- stubbing navigator, a plain object is intended
       ...navigator,
       storage: { estimate: () => Promise.reject(new Error("blocked")) },
     });

@@ -1,5 +1,6 @@
 import { ARGON2_PARAMETERS } from "@shared/argon2Parameters";
 import { argon2id, argon2Verify } from "hash-wasm";
+
 import { getConfig } from "./config";
 import { addLogEntry } from "./logEntries";
 import { getLastSearchTokenHash, updateLastSearchTokenHash } from "./pubSub";
@@ -18,8 +19,8 @@ export async function getSearchTokenHash() {
       addLogEntry("Using cached search token hash");
       return lastSearchTokenHash;
     }
-  } catch (error) {
-    void error;
+  } catch {
+    // An unverifiable cached hash is replaced by a fresh one below.
   }
 
   const salt = new Uint8Array(16);

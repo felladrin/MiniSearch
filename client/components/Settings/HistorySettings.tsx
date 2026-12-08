@@ -11,6 +11,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useState } from "react";
+
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import { addLogEntry } from "@/modules/logEntries";
@@ -46,7 +47,7 @@ export default function HistorySettings({ onClose }: HistorySettingsProps) {
         color: "blue",
       });
       addLogEntry("User cleared all search history");
-    } catch (_) {
+    } catch {
       notifications.show({
         title: "Clear Failed",
         message: "Failed to clear history. Please try again.",

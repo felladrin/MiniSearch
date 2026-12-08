@@ -9,7 +9,9 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { logEntriesPubSub } from "@/modules/logEntries";
+
 import LogsModal from "./LogsModal";
 
 const [setLogEntries] = logEntriesPubSub;
@@ -41,6 +43,7 @@ function shownMessages() {
 describe("LogsModal", () => {
   // jsdom implements neither, so the download test assigns them and every
   // test puts back whatever was there.
+  // oxlint-disable-next-line typescript/unbound-method -- saved to restore in afterEach, never called detached
   const { createObjectURL, revokeObjectURL } = URL;
 
   beforeEach(() => {

@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import AppDataDrawer from "./AppDataDrawer";
 
 const collectStoredDataStats = vi.fn();

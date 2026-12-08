@@ -1,6 +1,7 @@
 import { CodeHighlightAdapterProvider } from "@mantine/code-highlight";
 import { usePubSub } from "create-pubsub/react";
 import { useMemo } from "react";
+
 import { useScreenWakeLock } from "@/hooks/useScreenWakeLock";
 import {
   chatMessagesPubSub,
@@ -15,6 +16,7 @@ import {
 } from "@/modules/pubSub";
 import { shikiAdapter } from "@/modules/shiki";
 import type { TextGenerationState } from "@/modules/types";
+
 import "@mantine/code-highlight/styles.css";
 import AiModelDownloadAllowanceContent from "./AiModelDownloadAllowanceContent";
 import AiResponseContent from "./AiResponseContent";

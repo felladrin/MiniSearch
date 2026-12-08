@@ -5,6 +5,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import Markdown from "react-markdown";
 import rehypeExternalLinks from "rehype-external-links";
 import remarkGfm from "remark-gfm";
+
 import ExpandableLink from "./ExpandableLink";
 import { splitMarkdownBlocks } from "./markdownBlocks";
 
@@ -90,7 +91,9 @@ const MarkdownBlock = memo(function MarkdownBlock({
         },
         code(props) {
           const { children, className, node } = props;
-          const codeContent = children?.toString().replace(/\n$/, "") ?? "";
+          // A code element's children are its literal text, never an element.
+          const codeContent =
+            typeof children === "string" ? children.replace(/\n$/, "") : "";
           let language = "text";
 
           if (className) {

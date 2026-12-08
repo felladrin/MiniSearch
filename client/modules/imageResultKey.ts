@@ -1,4 +1,5 @@
 import { getImageIdentity } from "@shared/imageIdentity";
+
 import type { ImageSearchResult } from "./types";
 
 /** The identity of an image result tuple, as `getImageIdentity` defines it. */

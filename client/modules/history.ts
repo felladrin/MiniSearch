@@ -1,5 +1,6 @@
 import { getImageIdentity } from "@shared/imageIdentity";
 import Dexie, { type Table, type Transaction } from "dexie";
+
 import { addLogEntry } from "./logEntries";
 import { getSettings } from "./pubSub";
 
@@ -427,7 +428,7 @@ export async function addSearchToHistory(
         pinned: false,
       });
     });
-    historyDatabase.runCleanup();
+    void historyDatabase.runCleanup();
     return id;
   } catch (error) {
     addLogEntry(`Error adding search to history: ${error}`);
@@ -480,11 +481,13 @@ export async function getSearchActivityRecords(): Promise<
       const sourceById = new Map<unknown, string>();
       await Promise.all(
         distinctSources.map(async (source) => {
+          // The `source` index only holds the string sources the schema allows.
+          if (typeof source !== "string") return;
           const sourceIds = await historyDatabase.searches
             .where("source")
             .equals(source)
             .primaryKeys();
-          for (const id of sourceIds) sourceById.set(id, String(source));
+          for (const id of sourceIds) sourceById.set(id, source);
         }),
       );
 

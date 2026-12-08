@@ -10,12 +10,14 @@ import { repository } from "@root/package.json";
 import { IconBrandGithub } from "@tabler/icons-react";
 import prettyMilliseconds from "pretty-ms";
 import { lazy, Suspense, useState } from "react";
+
 import DropdownPanel, {
   type DropdownPanelItem,
 } from "@/components/DropdownPanel";
 import { appName, appVersion } from "@/modules/appInfo";
 import type { SearchEntry } from "@/modules/history";
 import { addLogEntry } from "@/modules/logEntries";
+
 import { type MenuSection, menuSectionTitles } from "./MenuDrawers";
 
 const MenuDrawers = lazy(() => import("./MenuDrawers"));

@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { useLocation } from "wouter";
+
 import ClearFieldButton, {
   clearButtonWidth,
 } from "@/components/ClearFieldButton";
@@ -30,6 +31,7 @@ import {
 } from "@/modules/querySuggestions";
 import { sleepUntilIdle } from "@/modules/sleep";
 import { searchAndRespond } from "@/modules/textGeneration";
+
 import SearchSettingsMenu from "./SearchSettingsMenu";
 
 /** Keeps the query text off the buttons that float over the field's end. */
@@ -152,7 +154,7 @@ export default memo(function SearchForm({
           addLogEntry(`Failed to add search to history: ${error}`);
         }
 
-        searchAndRespond();
+        void searchAndRespond();
       }
     };
 
@@ -239,7 +241,7 @@ export default memo(function SearchForm({
       addLogEntry(`Failed to add search to history: ${error}`);
     }
 
-    searchAndRespond();
+    void searchAndRespond();
 
     addLogEntry(
       `User submitted a search with ${queryToEncode.length} characters length`,
@@ -254,7 +256,7 @@ export default memo(function SearchForm({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    startSearching();
+    void startSearching();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

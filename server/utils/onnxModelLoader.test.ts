@@ -1,5 +1,7 @@
 import fs from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { loadOnnxModel } from "./onnxModelLoader";
 
 vi.mock("../downloadFileFromHuggingFaceRepository", () => ({

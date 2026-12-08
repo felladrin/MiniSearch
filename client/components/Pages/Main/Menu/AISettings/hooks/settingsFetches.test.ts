@@ -8,6 +8,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { addLogEntry } from "@/modules/logEntries";
 import { defaultSettings } from "@/modules/settings";
 import {
@@ -15,6 +16,7 @@ import {
   fetchHordeModels,
   fetchHordeUserInfo,
 } from "@/modules/textGenerationWithHorde";
+
 import { useHordeModels } from "./useHordeModels";
 import { useHordeUserInfo } from "./useHordeUserInfo";
 import { useOpenAiModels } from "./useOpenAiModels";

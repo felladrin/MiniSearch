@@ -1,4 +1,5 @@
 import type { Wllama } from "@wllama/wllama";
+
 import { addLogEntry } from "./logEntries";
 import { getSettings } from "./pubSub";
 import { webGpuSupport } from "./webGpu";

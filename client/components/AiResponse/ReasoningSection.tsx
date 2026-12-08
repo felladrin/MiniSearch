@@ -9,6 +9,7 @@ import {
 } from "@mantine/core";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
+
 import MarkdownRenderer from "./MarkdownRenderer";
 
 interface ReasoningSectionProps {

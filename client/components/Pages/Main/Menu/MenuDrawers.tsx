@@ -1,7 +1,9 @@
 import { Box, Drawer, type DrawerProps, ScrollArea } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { lazy, type ReactNode } from "react";
+
 import type { SearchEntry } from "@/modules/history";
+
 import AISettingsForm from "./AISettings/AISettingsForm";
 import AppDataDrawer from "./AppDataDrawer";
 import InterfaceSettingsForm from "./InterfaceSettingsForm";

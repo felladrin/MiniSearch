@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import throttle from "throttleit";
+
 import { useScreenWakeLock } from "@/hooks/useScreenWakeLock";
 import {
   persistChatConversation,
@@ -34,6 +35,7 @@ import {
 import { getLatestSearchAttempt } from "@/modules/searchAttempts";
 import { generateChatResponse } from "@/modules/textGeneration";
 import type { ChatMessage } from "@/modules/types";
+
 import ChatHeader from "./ChatHeader";
 import ChatInputArea from "./ChatInputArea";
 import MessageList from "./MessageList";
@@ -232,11 +234,14 @@ export default function ChatInterface({
         .pop();
       const lastUser = messages.filter((m) => m.role === "user").pop();
       if (lastUser && lastAssistant) {
-        regenerateFollowUpQuestion(lastUser.content, lastAssistant.content);
+        void regenerateFollowUpQuestion(
+          lastUser.content,
+          lastAssistant.content,
+        );
         hasInitialized.current = true;
       }
     } else if (messages.length >= 2 && initialQuery && initialResponse) {
-      regenerateFollowUpQuestion(initialQuery, initialResponse);
+      void regenerateFollowUpQuestion(initialQuery, initialResponse);
       hasInitialized.current = true;
     }
   }, [
@@ -388,7 +393,7 @@ export default function ChatInterface({
         // Not awaited: the follow-up question raises its own flag
         // synchronously, so the `finally` below can hand the wake lock over
         // and release the response flag while that question is still coming.
-        regenerateFollowUpQuestion(lastUser.content, finalResponse);
+        void regenerateFollowUpQuestion(lastUser.content, finalResponse);
       }
     } catch (error) {
       addLogEntry(`Error re-generating response: ${error}`);
@@ -489,7 +494,7 @@ export default function ChatInterface({
           showAiCompleteNotification(currentInput);
         }
 
-        regenerateFollowUpQuestion(currentInput, finalResponse);
+        void regenerateFollowUpQuestion(currentInput, finalResponse);
       } catch (error) {
         addLogEntry(`Error in chat response: ${error}`);
         // Saved like any answer, so the question survives a restore and a

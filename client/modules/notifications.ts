@@ -7,8 +7,8 @@ export const REQUEST_PERMISSION_TIMEOUT_MS = 8000;
 /**
  * Requests permission to show browser notifications. Some browsers can
  * silently never resolve this request (e.g. Brave has been observed doing
- * this on localhost), so it falls back to "default" after a timeout instead
- * of leaving the caller waiting forever.
+ * this on localhost) or reject it, so it falls back to "default" after a
+ * timeout or on rejection instead of leaving the caller waiting forever.
  */
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
   if (!("Notification" in window)) {
@@ -29,10 +29,15 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
       REQUEST_PERMISSION_TIMEOUT_MS,
     );
 
-    Notification.requestPermission().then((permission) => {
-      clearTimeout(timeoutId);
-      resolve(permission);
-    });
+    Notification.requestPermission()
+      .then((permission) => {
+        clearTimeout(timeoutId);
+        resolve(permission);
+      })
+      .catch(() => {
+        clearTimeout(timeoutId);
+        resolve("default");
+      });
   });
 }
 

@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import type { ImageResults, SearchEntry, TextResults } from "@/modules/history";
 import {
   getChatMessagesForQuery,
@@ -31,6 +32,7 @@ import {
   updateTextSearchResults,
 } from "@/modules/pubSub";
 import type { TextSearchResults } from "@/modules/types";
+
 import { useHistoryRestore } from "./useHistoryRestore";
 
 /** A chat turn as history stores it: never a system message. */

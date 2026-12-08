@@ -1,8 +1,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+
 import type { Tokenizer } from "@huggingface/tokenizers";
 import { type InferenceSession, Tensor } from "onnxruntime-node";
+
 import { createModelLogger, loadOnnxModel } from "./utils/onnxModelLoader.ts";
 
 const printMessage = createModelLogger(path.basename(import.meta.url));

@@ -1,7 +1,9 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import type { VoiceOption } from "@/modules/textToSpeech";
+
 import VoiceSettingsForm from "./VoiceSettingsForm";
 
 const localVoice: VoiceOption = {

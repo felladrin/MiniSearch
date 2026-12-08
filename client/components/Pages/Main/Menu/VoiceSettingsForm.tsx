@@ -9,6 +9,7 @@ import {
 import getUnicodeFlagIcon from "country-flag-icons/unicode";
 import { usePubSub } from "create-pubsub/react";
 import { useCallback, useEffect, useState } from "react";
+
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import { settingsPubSub } from "@/modules/pubSub";
 import {
@@ -46,9 +47,11 @@ export default function VoiceSettingsForm() {
     let cancelled = false;
 
     const updateVoices = () => {
-      listVoices(undefined, settings.textToSpeechEngine).then((options) => {
-        if (!cancelled) setVoiceOptions(options);
-      });
+      void listVoices(undefined, settings.textToSpeechEngine).then(
+        (options) => {
+          if (!cancelled) setVoiceOptions(options);
+        },
+      );
     };
 
     updateVoices();

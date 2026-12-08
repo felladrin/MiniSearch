@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import { goldenQueries } from "./goldenSet.ts";
 import { ndcgAtK, recallAtK } from "./metrics.ts";
 import {

@@ -1,5 +1,6 @@
 import type { PreviewServer, ViteDevServer } from "vite";
 import { z } from "zod";
+
 import {
   isSearxngLanguage,
   SEARCH_LANGUAGE_APPLIED_HEADER,

@@ -1,5 +1,6 @@
 import { Box, Group, Stack, Text, useComputedColorScheme } from "@mantine/core";
 import { IconFlame } from "@tabler/icons-react";
+
 import { type ActivityData, intensityLevel } from "@/modules/searchActivity";
 
 interface ActivityHeatmapProps {

@@ -8,6 +8,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import {
   chatGenerationStatePubSub,
   chatInputPubSub,
@@ -21,6 +22,7 @@ import {
   recordSearchAttempt,
 } from "@/modules/searchAttempts";
 import type { ChatMessage } from "@/modules/types";
+
 import ChatInterface from "./ChatInterface";
 
 const [updateChatGenerationState, , getChatGenerationState] =

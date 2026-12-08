@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import { parseRequestUrl } from "./requestUrl.ts";
 
 function parse(url: string | undefined, host?: string) {

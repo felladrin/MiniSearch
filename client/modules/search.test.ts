@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { invalidateConfig } from "./config";
 import { addLogEntry } from "./logEntries";
 import * as searchModule from "./search";
@@ -87,6 +88,7 @@ describe("Search Module", () => {
         "test@query#123",
         "日本語テスト",
       ]) {
+        // oxlint-disable-next-line typescript/unbound-method -- hashQuery does not use this
         const { hashQuery } = searchModule.searchServiceInstance;
         expect(await hashQuery(query)).toBe(await hashQuery(query));
       }
@@ -101,6 +103,7 @@ describe("Search Module", () => {
     });
 
     it("should distinguish literal cache-key suffixes from search options", async () => {
+      // oxlint-disable-next-line typescript/unbound-method -- hashQuery does not use this
       const { hashQuery } = searchModule.searchServiceInstance;
 
       expect(await hashQuery("query::limit=5")).not.toBe(
@@ -141,6 +144,7 @@ describe("Search Module", () => {
     });
 
     it("should include the time range in the hash so different periods produce different keys", async () => {
+      // oxlint-disable-next-line typescript/unbound-method -- hashQuery does not use this
       const { hashQuery } = searchModule.searchServiceInstance;
       const hashes = await Promise.all(
         ["any", "day", "week", "month", "year"].map((timeRange) =>
@@ -151,6 +155,7 @@ describe("Search Module", () => {
     });
 
     it("should keep an Anytime key the one it was before the filter existed", async () => {
+      // oxlint-disable-next-line typescript/unbound-method -- hashQuery does not use this
       const { hashQuery } = searchModule.searchServiceInstance;
       // Anytime adds nothing to the hashed input, so the entries cached before
       // the setting existed are still the ones an Anytime search reads.
@@ -163,6 +168,7 @@ describe("Search Module", () => {
     });
 
     it("should include the language in the hash so different languages produce different keys", async () => {
+      // oxlint-disable-next-line typescript/unbound-method -- hashQuery does not use this
       const { hashQuery } = searchModule.searchServiceInstance;
       const hashes = await Promise.all(
         ["pt-BR", "en-US", "de", "all"].map((language) =>
@@ -173,6 +179,7 @@ describe("Search Module", () => {
     });
 
     it("should keep the key of a search that sends no language the one it was before the setting existed", async () => {
+      // oxlint-disable-next-line typescript/unbound-method -- hashQuery does not use this
       const { hashQuery } = searchModule.searchServiceInstance;
       // No language adds nothing to the hashed input, so the entries cached
       // before the setting existed are still the ones such a search reads.

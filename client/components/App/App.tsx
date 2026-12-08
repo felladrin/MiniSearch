@@ -6,21 +6,25 @@ import {
   Stack,
   Text,
 } from "@mantine/core";
-import { Route, Switch } from "wouter";
-import "@mantine/core/styles.css";
 import { Notifications } from "@mantine/notifications";
+
+import "@mantine/core/styles.css";
 import { usePubSub } from "create-pubsub/react";
 import { lazy, useEffect, useState } from "react";
+import { Route, Switch } from "wouter";
+
+import { verifyStoredAccessKey } from "@/modules/accessKey";
+import { getConfig, type ServerConfig } from "@/modules/config";
 import { addLogEntry } from "@/modules/logEntries";
 import { hasStoredUserSettings, settingsPubSub } from "@/modules/pubSub";
+
+import "@mantine/notifications/styles.css";
 import {
   applyServerConfig,
   upgradeUntouchedSystemPrompt,
 } from "@/modules/settings";
 import { webGpuSupport } from "@/modules/webGpu";
-import "@mantine/notifications/styles.css";
-import { verifyStoredAccessKey } from "@/modules/accessKey";
-import { getConfig, type ServerConfig } from "@/modules/config";
+
 import MainPage from "../Pages/Main/MainPage";
 
 const AccessPage = lazy(() => import("../Pages/AccessPage"));
@@ -107,7 +111,7 @@ function useInitializeSettings(config: ConfigState) {
   const [hasWebGpu, setHasWebGpu] = useState<boolean>();
 
   useEffect(() => {
-    webGpuSupport.then(setHasWebGpu);
+    void webGpuSupport.then(setHasWebGpu);
   }, []);
 
   useEffect(() => {
@@ -155,7 +159,7 @@ function useAccessKeyValidation(config: ConfigState) {
       return;
     }
 
-    verifyStoredAccessKey(config.accessKeyTimeoutHours).then((isValid) =>
+    void verifyStoredAccessKey(config.accessKeyTimeoutHours).then((isValid) =>
       setState({
         hasValidatedAccessKey: isValid,
         isCheckingStoredKey: false,

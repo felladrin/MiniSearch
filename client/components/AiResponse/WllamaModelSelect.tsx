@@ -1,5 +1,6 @@
 import { type ComboboxItem, Select } from "@mantine/core";
 import { useCallback, useEffect, useState } from "react";
+
 import { getDownloadedWllamaModelIds, wllamaModels } from "@/modules/wllama";
 
 export default function WllamaModelSelect({
@@ -22,7 +23,7 @@ export default function WllamaModelSelect({
   );
 
   const refreshDownloadedModelIds = useCallback(() => {
-    getDownloadedWllamaModelIds().then(setDownloadedModelIds);
+    void getDownloadedWllamaModelIds().then(setDownloadedModelIds);
   }, []);
 
   useEffect(() => {

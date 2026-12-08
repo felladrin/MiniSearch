@@ -12,8 +12,10 @@
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { parentPort } from "node:worker_threads";
+
 import type { Tokenizer } from "@huggingface/tokenizers";
 import { type InferenceSession, Tensor } from "onnxruntime-node";
+
 import {
   BATCH_ROWS,
   type BiEncoderRequest,
@@ -112,7 +114,7 @@ async function encodeBatch(
     })
     .sort((a, b) => a.ids.length - b.ids.length);
 
-  const embeddings: Float32Array[] = new Array(texts.length);
+  const embeddings: Float32Array[] = Array.from({ length: texts.length });
   const runDimensions: number[][] = [];
 
   for (let start = 0; start < tokenized.length; start += BATCH_ROWS) {

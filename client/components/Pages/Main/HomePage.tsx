@@ -1,5 +1,6 @@
 import SearchForm from "@/components/Search/Form/SearchForm";
 import { useHistoryRestore } from "@/hooks/useHistoryRestore";
+
 import MenuButton from "./Menu/MenuButton";
 
 export default function HomePage({

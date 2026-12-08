@@ -1,4 +1,5 @@
 import gptTokenizer from "gpt-tokenizer";
+
 import { getConfig } from "./config";
 import { addLogEntry } from "./logEntries";
 import { allocatePageExcerpts } from "./pageExcerptAllocation";

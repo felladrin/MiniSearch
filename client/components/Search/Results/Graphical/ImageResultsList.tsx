@@ -12,17 +12,21 @@ import {
 } from "@mantine/core";
 import { useReducedMotion } from "@mantine/hooks";
 import { useEffect, useState } from "react";
-import type { ImageSearchResult } from "@/modules/types";
-import "@mantine/carousel/styles.css";
 import Lightbox from "yet-another-react-lightbox";
+
+import "@mantine/carousel/styles.css";
 import Captions from "yet-another-react-lightbox/plugins/captions";
-import classes from "./ImageResultsList.module.css";
-import "yet-another-react-lightbox/styles.css";
-import "yet-another-react-lightbox/plugins/captions.css";
+
 import { imageResultKey } from "@/modules/imageResultKey";
 import { addLogEntry } from "@/modules/logEntries";
+
+import "yet-another-react-lightbox/styles.css";
+import "yet-another-react-lightbox/plugins/captions.css";
 import { getHostname } from "@/modules/stringFormatters";
 import { getThumbnailSrc } from "@/modules/thumbnailUrls";
+import type { ImageSearchResult } from "@/modules/types";
+
+import classes from "./ImageResultsList.module.css";
 
 interface ImageResultsState {
   isLightboxOpen: boolean;

@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
 import SearchForm from "@/components/Search/Form/SearchForm";
 import { ENTER_TO_SUBMIT_CASES } from "@/enterToSubmitCases";
 import { resetHandledQuery } from "@/modules/autoSearch";

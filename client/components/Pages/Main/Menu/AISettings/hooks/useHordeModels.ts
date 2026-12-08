@@ -1,8 +1,10 @@
 import { withTimeout } from "@shared/withTimeout";
 import { useEffect, useState } from "react";
+
 import { addLogEntry } from "@/modules/logEntries";
 import type { defaultSettings } from "@/modules/settings";
 import { fetchHordeModels } from "@/modules/textGenerationWithHorde";
+
 import type { ModelOption } from "../types";
 
 type Settings = typeof defaultSettings;
@@ -40,7 +42,7 @@ export const useHordeModels = (settings: Settings) => {
       }
     }
 
-    fetchAvailableHordeModels();
+    void fetchAvailableHordeModels();
     return () => controller.abort();
   }, [settings.inferenceType]);
 

@@ -1,6 +1,7 @@
 import { normalizeFollowUpDates } from "@shared/relativeDates";
 import type { SearchLanguage } from "@shared/searchLanguage";
 import type { SearchTimeRange } from "@shared/searchTimeRange";
+
 import {
   getCurrentSearchRunId,
   type ImageResults,
@@ -119,7 +120,7 @@ export async function refreshTextSearchResults(
     }
 
     if (isRunCurrent()) {
-      updateSearchResults(searchRunId, {
+      void updateSearchResults(searchRunId, {
         type: "text",
         items: updatedResults.map(([title, snippet, url]) => ({
           title,
@@ -183,7 +184,7 @@ export async function refreshImageSearchResults(
     }
 
     if (isSameAttempt()) {
-      mergeSearchImageResults(searchRunId, {
+      void mergeSearchImageResults(searchRunId, {
         type: "image",
         items: updatedImageResults.map(
           ([title, url, thumbnailUrl, sourceUrl]) => ({

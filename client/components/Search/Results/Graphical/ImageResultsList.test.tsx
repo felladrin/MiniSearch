@@ -9,8 +9,10 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { getThumbnailSrc } from "@/modules/thumbnailUrls";
 import type { ImageSearchResult } from "@/modules/types";
+
 import { setReducedMotionPreference } from "../testUtils";
 import ImageResultsList from "./ImageResultsList";
 

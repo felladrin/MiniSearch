@@ -3,6 +3,7 @@ import {
   DEFAULT_WLLAMA_MODEL_ID,
 } from "@shared/serverConfig";
 import { describe, expect, it, vi } from "vite-plus/test";
+
 import { wllamaModels } from "./wllama";
 
 vi.mock("./logEntries", () => ({ addLogEntry: vi.fn() }));

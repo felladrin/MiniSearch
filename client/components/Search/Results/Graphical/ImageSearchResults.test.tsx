@@ -1,11 +1,13 @@
 import { MantineProvider } from "@mantine/core";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
 import {
   imageSearchResultsPubSub,
   imageSearchStatePubSub,
 } from "@/modules/pubSub";
 import type { ImageSearchResult } from "@/modules/types";
+
 import ImageSearchResults from "./ImageSearchResults";
 
 vi.mock("./ImageResultsList", () => ({

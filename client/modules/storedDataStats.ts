@@ -1,4 +1,5 @@
 import Dexie from "dexie";
+
 import { formatBytes } from "./formatBytes";
 
 interface StoredTableStat {
@@ -152,7 +153,7 @@ async function readDatabaseStats(): Promise<StoredDatabaseStat[]> {
         return { name, tables: [] };
       } finally {
         try {
-          await database.close();
+          database.close();
         } catch {
           // A database that will not close holds nothing the summary needs.
         }

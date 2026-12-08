@@ -3,6 +3,7 @@ import { notifications } from "@mantine/notifications";
 import { IconMicrophone, IconPlayerStopFilled } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+
 import { settingsPubSub } from "@/modules/pubSub";
 import { defaultSettings } from "@/modules/settings";
 import {

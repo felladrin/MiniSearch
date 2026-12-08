@@ -1,7 +1,9 @@
 import { listOpenAiCompatibleModels } from "@shared/openaiModels";
 import { useEffect, useState } from "react";
+
 import { addLogEntry } from "@/modules/logEntries";
 import type { defaultSettings } from "@/modules/settings";
+
 import type { ModelOption } from "../types";
 
 type Settings = typeof defaultSettings;
@@ -55,7 +57,7 @@ export const useOpenAiModels = (settings: Settings) => {
       }
     }
 
-    fetchOpenAiModels();
+    void fetchOpenAiModels();
     return () => controller.abort();
   }, [
     settings.inferenceType,

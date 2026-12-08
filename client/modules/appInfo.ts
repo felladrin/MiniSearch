@@ -1,4 +1,5 @@
 import { repository } from "@root/package.json";
+
 import { getSemanticVersion } from "@/modules/stringFormatters";
 
 export const appName = repository.url.split("/").pop();

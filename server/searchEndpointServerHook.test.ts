@@ -53,7 +53,6 @@ import {
   expectBadHostRejected,
   getRegisteredHookHandler,
 } from "./hookTestUtils";
-
 import { rankSearchResults } from "./rankSearchResults";
 import { getRerankerStatus } from "./rerankerService";
 import { searchEndpointServerHook } from "./searchEndpointServerHook";

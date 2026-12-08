@@ -1,7 +1,9 @@
 import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach } from "vite-plus/test";
+
 import type { TextSearchResult } from "@/modules/types";
+
 import { setReducedMotionPreference } from "../testUtils";
 import SearchResultsList from "./SearchResultsList";
 

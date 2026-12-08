@@ -6,6 +6,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { repository, version } from "../package.json" with { type: "json" };
 
 const scorePassagesMock = vi.hoisted(() => vi.fn());
@@ -1818,7 +1819,7 @@ describe("fetchPageContents", () => {
 
   it("honors the encoding a page declares in a meta tag", async () => {
     const html = `<html><head><meta charset="windows-1252"></head><body><p>Le café ${"est une boisson tres appreciee. ".repeat(10)}</p></body></html>`;
-    const bytes = Uint8Array.from([...html].map((char) => char.charCodeAt(0)));
+    const bytes = Uint8Array.from(html, (char) => char.charCodeAt(0));
     fetchMock.mockResolvedValue(
       new Response(bytes, {
         status: 200,

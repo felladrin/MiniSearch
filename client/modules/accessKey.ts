@@ -1,6 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { ARGON2_PARAMETERS } from "@shared/argon2Parameters";
 import { argon2id } from "hash-wasm";
+
 import { addLogEntry } from "./logEntries";
 import * as safeStorage from "./safeStorage";
 

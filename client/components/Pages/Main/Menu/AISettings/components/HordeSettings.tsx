@@ -1,7 +1,9 @@
 import { Select, TextInput } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
+
 import type { defaultSettings } from "@/modules/settings";
 import { aiHordeDefaultApiKey } from "@/modules/textGenerationWithHorde";
+
 import type { HordeUserInfo, ModelOption } from "../types";
 
 interface HordeSettingsProps {

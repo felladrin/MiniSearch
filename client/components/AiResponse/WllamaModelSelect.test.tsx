@@ -1,7 +1,9 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { addLogEntry } from "@/modules/logEntries";
+
 import WllamaModelSelect from "./WllamaModelSelect";
 
 const cache = vi.hoisted(() => ({ getModels: vi.fn() }));

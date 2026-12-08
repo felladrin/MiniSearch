@@ -2,6 +2,7 @@ import { Alert, Button, Group, Text } from "@mantine/core";
 import { IconCheck, IconInfoCircle, IconX } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import { useState } from "react";
+
 import { addLogEntry } from "@/modules/logEntries";
 import { settingsPubSub } from "@/modules/pubSub";
 

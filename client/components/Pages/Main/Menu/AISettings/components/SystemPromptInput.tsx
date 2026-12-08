@@ -1,5 +1,6 @@
 import { Text, Textarea } from "@mantine/core";
 import type { UseFormReturnType } from "@mantine/form";
+
 import { defaultSettings } from "@/modules/settings";
 
 interface SystemPromptInputProps {

@@ -3,6 +3,7 @@ import {
   DEFAULT_SYSTEM_PROMPT,
 } from "@shared/defaultSystemPrompt";
 import { describe, expect, it, vi } from "vite-plus/test";
+
 import { FALLBACK_CONFIG, type ServerConfig } from "./config";
 import {
   applyServerConfig,

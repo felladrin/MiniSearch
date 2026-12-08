@@ -2,8 +2,10 @@ import { MantineProvider } from "@mantine/core";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { usePubSub } from "create-pubsub/react";
+
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import type { SearchEntry } from "@/modules/history";
+
 import HistoryDrawer from "./HistoryDrawer";
 
 vi.mock("create-pubsub/react", () => ({

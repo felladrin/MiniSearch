@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+
 import { addLogEntry } from "@/modules/logEntries";
 
 const describeError = (error: unknown) =>
@@ -59,7 +60,7 @@ export function useScreenWakeLock(isActive: boolean) {
       }
     };
 
-    acquireWakeLock();
+    void acquireWakeLock();
     document.addEventListener("visibilitychange", acquireWakeLock);
 
     return () => {

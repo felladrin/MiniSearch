@@ -29,6 +29,7 @@ import {
 } from "@tabler/icons-react";
 import { usePubSub } from "create-pubsub/react";
 import { useEffect, useState } from "react";
+
 import SearchStats from "@/components/Analytics/SearchStats";
 import HistorySettings from "@/components/Settings/HistorySettings";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
@@ -72,11 +73,11 @@ export default function HistoryDrawer({
   };
 
   const handlePin = (searchId: number) => {
-    togglePin(searchId);
+    void togglePin(searchId);
   };
 
   const handleDelete = (searchId: number) => {
-    deleteEntry(searchId);
+    void deleteEntry(searchId);
     setPendingDeleteId(null);
   };
 

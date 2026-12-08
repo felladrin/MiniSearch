@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { getAuthorizationStats } from "./authorizationSinceLastRestart";
 import { handleTokenVerification } from "./handleTokenVerification";
 import {
@@ -68,6 +70,7 @@ function bodyOf(response: ReturnType<typeof makeResponse>): string {
 }
 
 function contentTypeOf(response: ReturnType<typeof makeResponse>): string {
+  // oxlint-disable-next-line typescript/unbound-method -- vi.mocked only types an already-mocked function
   const calls = vi.mocked(response.setHeader).mock.calls;
   const contentType = calls.find(([name]) => name === "Content-Type");
   return contentType ? String(contentType[1]) : "";
@@ -356,6 +359,7 @@ describe("handleTokenVerification", () => {
       );
 
       const headerNames = vi
+        // oxlint-disable-next-line typescript/unbound-method -- vi.mocked only types an already-mocked function
         .mocked(response.setHeader)
         .mock.calls.map(([name]) => String(name).toLowerCase());
       expect(headerNames).toEqual(["content-type"]);
@@ -421,6 +425,7 @@ describe("handleTokenVerification", () => {
 
       expect(shouldContinue).toBe(false);
       expect(response.statusCode).toBe(401);
+      // oxlint-disable-next-line typescript/unbound-method -- response.setHeader is a mock
       expect(response.setHeader).toHaveBeenCalledWith(
         "Content-Type",
         "application/json",

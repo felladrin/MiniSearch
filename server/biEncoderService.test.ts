@@ -6,6 +6,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import {
   SCORE_TIMEOUT_MS,
   scorePassages,
@@ -58,7 +59,7 @@ async function startWithFakeWorker() {
 /** Settles a promise without awaiting it, so a test can see it is pending. */
 function track<T>(promise: Promise<T>) {
   const state: { settled: boolean; value?: T } = { settled: false };
-  promise.then((value) => {
+  void promise.then((value) => {
     state.settled = true;
     state.value = value;
   });

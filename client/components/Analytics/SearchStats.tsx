@@ -12,6 +12,7 @@ import {
 } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
+
 import { REFRESH_INTERVAL_MS } from "@/hooks/useSearchHistory";
 import {
   getSearchActivityRecords,
@@ -20,6 +21,7 @@ import {
 } from "@/modules/history";
 import { buildActivity, localKey, startOfDay } from "@/modules/searchActivity";
 import { formatRelativeTime } from "@/modules/stringFormatters";
+
 import ActivityHeatmap from "./ActivityHeatmap";
 
 interface SearchStatsProps {
@@ -82,7 +84,7 @@ export default function SearchStats({
       setIsLoading(false);
     };
 
-    load();
+    void load();
     const intervalId = setInterval(load, REFRESH_INTERVAL_MS);
 
     return () => {
@@ -136,7 +138,7 @@ export default function SearchStats({
     const avgPerDay =
       uniqueDays > 0 ? Math.round(totalSearches / uniqueDays) : 0;
 
-    const hourCounts = new Array(24).fill(0);
+    const hourCounts = Array.from({ length: 24 }, () => 0);
     filteredSearches.forEach((search) => {
       const hour = new Date(search.timestamp).getHours();
       hourCounts[hour]++;

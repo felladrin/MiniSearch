@@ -1,7 +1,6 @@
 import { authorityBoost } from "./authorityRanking.ts";
 import { rerank } from "./rerankerService.ts";
 import { recordRerank } from "./rerankingSinceLastRestart.ts";
-
 import type { SearchType } from "./searchesSinceLastRestart.ts";
 
 export async function rankSearchResults(

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
 import {
   addSearchToHistory,
   clearAllHistory,
@@ -334,7 +335,7 @@ export function useSearchHistory(
   }, [filteredSearches, enableGrouping]);
 
   useEffect(() => {
-    refreshHistory();
+    void refreshHistory();
   }, [refreshHistory]);
 
   // Depends only on the stable refreshHistory: a keystroke never tears this
@@ -343,7 +344,7 @@ export function useSearchHistory(
   useEffect(() => {
     const intervalId = setInterval(() => {
       if (!isLoadingRef.current) {
-        refreshHistory();
+        void refreshHistory();
       }
     }, REFRESH_INTERVAL_MS);
 

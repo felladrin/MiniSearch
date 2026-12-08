@@ -2,7 +2,9 @@ import { MantineProvider } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
+
 import { defaultSettings } from "@/modules/settings";
+
 import { OpenAISettings } from "./OpenAISettings";
 
 function Harness({

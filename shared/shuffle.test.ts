@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { shuffle } from "./shuffle";
 
 /** A seeded generator (mulberry32), so the distribution check is reproducible. */
@@ -23,7 +24,7 @@ describe("shuffle", () => {
     const result = shuffle(items);
 
     expect(result).toBe(items);
-    expect([...result].sort()).toEqual([1, 2, 3, 4, 5]);
+    expect([...result].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
   });
 
   it("leaves an empty list and a single item as they are", () => {

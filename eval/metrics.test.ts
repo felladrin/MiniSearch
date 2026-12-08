@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import { dcgAtK, ndcgAtK, recallAtK } from "./metrics.ts";
 
 describe("dcgAtK", () => {

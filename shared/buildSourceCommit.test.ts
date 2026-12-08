@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import { resolveSourceCommitHash } from "./buildSourceCommit";
 
 const SYNCED = "01234567";

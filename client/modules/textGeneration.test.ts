@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
+
 import { addLogEntry } from "./logEntries";
 import { textGenerationFunctions } from "./textGeneration";
 import type { ChatMessage } from "./types";
@@ -285,6 +286,7 @@ describe("textGenerationFunctions", () => {
       // string once, and the only argument containing "\n\n" is the bare
       // separator whose cost is charged per join.
       const encoded = vi
+        // oxlint-disable-next-line typescript/unbound-method -- vi.mocked only types an already-mocked function
         .mocked(gptTokenizer.encode)
         .mock.calls.map(([text]) => text);
       expect(encoded).toEqual([

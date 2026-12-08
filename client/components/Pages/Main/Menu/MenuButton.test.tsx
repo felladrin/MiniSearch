@@ -2,7 +2,9 @@ import { MantineProvider } from "@mantine/core";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
 import { addLogEntry } from "@/modules/logEntries";
+
 import MenuButton from "./MenuButton";
 
 vi.mock("@/modules/logEntries", () => ({
