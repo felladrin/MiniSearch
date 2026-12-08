@@ -5,6 +5,7 @@ Notable changes, grouped by date, most recent first.
 ## 2026-12-08
 
 - The App Data drawer now refreshes its storage statistics whenever it opens, rather than showing the snapshot from its first opening.
+- The App Data storage line no longer reads "3.8 GB of 2.0 GB available". The quota is the total the browser allows, not free space, and some browsers report a fixed one to fight fingerprinting (Brave hard-codes 2 GiB), so a model over that size made the line impossible. It now reads "3.8 GB used, downloaded models included" when the reported quota cannot hold the usage, and "X used of Y allowed" when it can.
 
 ## 2026-12-07
 
