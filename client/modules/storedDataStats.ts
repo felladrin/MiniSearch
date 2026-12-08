@@ -1,5 +1,7 @@
 import Dexie from "dexie";
 
+import { formatBytes } from "./formatBytes";
+
 interface StoredTableStat {
   name: string;
   rowCount: number;
@@ -18,14 +20,27 @@ interface StoredCacheStat {
 export interface StoredDataStats {
   /** Bytes the origin reports using, when the browser answers the estimate. */
   usageBytes: number | null;
-  /** Bytes the origin is allowed to use, when the browser answers. */
-  quotaBytes: number | null;
   localStorage: {
     keyCount: number;
     bytes: number;
   };
   caches: StoredCacheStat[];
   databases: StoredDatabaseStat[];
+}
+
+/**
+ * The storage line of the App Data drawer, or null when the browser did not
+ * report a usage at all.
+ *
+ * The quota is not shown: it is the browser's estimate of what the origin
+ * may use, not free space, and it is not always real (Brave hard-codes
+ * 2 GiB to fight fingerprinting, brave/brave-core#6622), so "X of Y"
+ * can read as impossible or as free space that does not exist.
+ */
+export function describeStorageUsage(usageBytes: number | null): string | null {
+  if (usageBytes === null) return null;
+
+  return `${formatBytes(usageBytes)} used, downloaded models included.`;
 }
 
 /**
@@ -53,13 +68,13 @@ export async function collectStoredDataStats(): Promise<StoredDataStats> {
 }
 
 async function readStorageEstimate(): Promise<
-  Pick<StoredDataStats, "usageBytes" | "quotaBytes">
+  Pick<StoredDataStats, "usageBytes">
 > {
   try {
-    const { usage, quota } = await navigator.storage.estimate();
-    return { usageBytes: usage ?? null, quotaBytes: quota ?? null };
+    const { usage } = await navigator.storage.estimate();
+    return { usageBytes: usage ?? null };
   } catch {
-    return { usageBytes: null, quotaBytes: null };
+    return { usageBytes: null };
   }
 }
 
