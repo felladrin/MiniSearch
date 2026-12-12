@@ -44,6 +44,13 @@ const VIOLATIONS = {
     severity: "error",
   },
 
+  MAIN_THREAD_HASH_WASM: {
+    message: "hash-wasm imported where it runs on the page's main thread",
+    remediation:
+      'While hash-wasm\'s WebAssembly memory is alive on the main thread, Safari on iOS cannot reserve the memory the wllama worker needs, and in-browser models fail with "RangeError: Out of memory". Use crypto.subtle for SHA digests, and client/modules/argon2.ts for argon2.',
+    severity: "error",
+  },
+
   MISSING_TSDOC: {
     message: "Public API missing TSDoc documentation",
     remediation:
@@ -141,6 +148,14 @@ class ArchitecturalLinter {
       if (hasExternalApi) {
         this.addViolation("EXTERNAL_API_DIRECT", filePath);
       }
+    }
+
+    if (
+      filePath.startsWith("client") &&
+      /from ["']hash-wasm["']/.test(content) &&
+      !/Worker\.ts$|\.test\.tsx?$/.test(filePath)
+    ) {
+      this.addViolation("MAIN_THREAD_HASH_WASM", filePath);
     }
 
     const lines = content.split("\n");

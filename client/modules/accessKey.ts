@@ -1,7 +1,6 @@
 import { notifications } from "@mantine/notifications";
-import { ARGON2_PARAMETERS } from "@shared/argon2Parameters";
-import { argon2id } from "hash-wasm";
 
+import { hashWithArgon2id } from "./argon2";
 import { addLogEntry } from "./logEntries";
 import * as safeStorage from "./safeStorage";
 
@@ -10,18 +9,6 @@ const ACCESS_KEY_STORAGE_KEY = "accessKeyHash";
 interface StoredAccessKey {
   hash: string;
   timestamp: number;
-}
-
-async function hashAccessKey(accessKey: string): Promise<string> {
-  const salt = new Uint8Array(16);
-  crypto.getRandomValues(salt);
-
-  return argon2id({
-    password: accessKey,
-    salt,
-    ...ARGON2_PARAMETERS,
-    outputType: "encoded",
-  });
 }
 
 /**
@@ -38,7 +25,7 @@ export async function validateAccessKey(
   accessKey: string,
 ): Promise<AccessKeyResult> {
   try {
-    const hash = await hashAccessKey(accessKey);
+    const hash = await hashWithArgon2id(accessKey);
     const response = await fetch("/api/validate-access-key", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

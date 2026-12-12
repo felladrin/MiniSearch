@@ -1,6 +1,12 @@
 import { argon2Verify } from "hash-wasm";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { setArgon2WorkerFactory } from "./argon2";
+import { createFakeArgon2Worker } from "./fakeArgon2Worker";
+
+// jsdom has no workers: argon2 runs through the real handler instead.
+setArgon2WorkerFactory(() => createFakeArgon2Worker() as unknown as Worker);
+
 const mockGetLastSearchTokenHash = vi.fn();
 const mockUpdateLastSearchTokenHash = vi.fn();
 

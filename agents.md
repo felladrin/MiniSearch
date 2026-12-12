@@ -142,6 +142,7 @@ Need to:
 - `client/modules/accessKey.ts` - Validates and stores access keys using argon2id hashing and localStorage
 - `client/modules/parentWindow.ts` - PostMessage API for embedding in parent windows
 - `client/modules/searchTokenHash.ts` - CSRF protection token generation
+- `client/modules/argon2.ts` - Runs each argon2 hash or check in a worker closed right after: hash-wasm's WebAssembly memory on the main thread stops iOS Safari from reserving the memory wllama needs. The architectural linter rejects `hash-wasm` imported anywhere else in `client/`, except in worker files and tests
 - `client/modules/pageContent.ts` - Requests extracted page text from `/page-content`
 - `client/modules/pageExcerptAllocation.ts` - Pure page-excerpt budget logic, shared by the worker and the synchronous fallback
 - `client/modules/pageExcerptWorker.ts` - Tokenizes page bodies off the main thread at the search-to-generation handoff

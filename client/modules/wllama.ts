@@ -52,10 +52,7 @@ export async function initializeWllama(
 
     await wllama.loadModelFromUrl(
       { url: huggingFaceModelFileUrl(hfRepoId, hfFilePath) },
-      {
-        ...config?.model,
-        n_threads: 1,
-      },
+      config?.model,
     );
 
     const randomDigitOrLetter = Math.random().toString(36).charAt(2);
@@ -85,13 +82,6 @@ export async function initializeWllama(
 
     addLogEntry(
       `Wllama warmup ${hasWarmupSucceeded ? "succeeded" : "failed"}.`,
-    );
-
-    await wllama.exit();
-
-    await wllama.loadModelFromUrl(
-      { url: huggingFaceModelFileUrl(hfRepoId, hfFilePath) },
-      config?.model,
     );
 
     addLogEntry("Wllama initialized successfully");
