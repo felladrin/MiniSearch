@@ -191,7 +191,7 @@ Settings are stored in browser localStorage and can be changed via the Settings 
 | Setting                | Type    | Default                           | Description                                                                                                                            |
 | ---------------------- | ------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `inferenceType`        | enum    | `'browser'`                       | AI provider: `browser`, `openai`, `horde`, `internal`                                                                                  |
-| `cpuThreads`           | number  | (auto)                            | Number of CPU threads for inference (Wllama), defaults to half the logical processors (`navigator.hardwareConcurrency / 2`), minimum 1 |
+| `cpuThreads`           | number  | (auto)                            | CPU threads for inference (Wllama): half of `navigator.hardwareConcurrency`, minimum 1; all of it on iPhone and iPad, as they lack SMT |
 | `allowAiModelDownload` | boolean | `false`                           | Allow automatic AI model downloads                                                                                                     |
 | `wllamaModelId`        | string  | WebGPU or CPU default, see above. | Default Wllama model ID, chosen by whether the browser has WebGPU                                                                      |
 | `hordeApiKey`          | string  | `'0000000000'`                    | AI Horde API key (default is anonymous)                                                                                                |

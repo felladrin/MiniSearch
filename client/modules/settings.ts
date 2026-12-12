@@ -56,10 +56,18 @@ const hasLegacySystemVoice = (() => {
  * approximates the physical core count on the SMT CPUs most users have.
  * wllama's throughput peaks there and degrades past it: on a 16-core/32-thread
  * machine, 30 threads generated 3.5x slower than 16 and used 39% more memory.
+ *
+ * iPhones and iPads have no SMT, and Safari reports fewer processors than the
+ * chip has (4 on a 6-core iPhone 12 Pro), so they get all of it. There, 4
+ * threads processed the prompt at 20 to 22 tokens/s, against 8 to 13 with 2.
  */
 export function getDefaultCpuThreads(
   hardwareConcurrency: number = navigator.hardwareConcurrency ?? 1,
+  userAgent: string = navigator.userAgent,
 ): number {
+  if (/\b(iPhone|iPad|iPod)\b/.test(userAgent)) {
+    return Math.max(1, hardwareConcurrency);
+  }
   return Math.max(1, Math.floor(hardwareConcurrency / 2));
 }
 
