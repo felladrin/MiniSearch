@@ -50,6 +50,16 @@ describe("Settings Module", () => {
       expect(getDefaultCpuThreads(128)).toBe(64);
     });
 
+    it("should use every reported processor on iPhone and iPad, which have no SMT", () => {
+      const iPhone =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+      const desktop =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36";
+
+      expect(getDefaultCpuThreads(4, iPhone)).toBe(4);
+      expect(getDefaultCpuThreads(4, desktop)).toBe(2);
+    });
+
     it("should round down on an odd processor count", () => {
       expect(getDefaultCpuThreads(3)).toBe(1);
       expect(getDefaultCpuThreads(9)).toBe(4);

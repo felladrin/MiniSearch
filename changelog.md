@@ -4,6 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-12-12
 
+- On iPhone and iPad, the in-browser model now uses every processor Safari reports, instead of half. On an iPhone 12 Pro, it reads the prompt about twice as fast (20 to 22 tokens per second instead of 8 to 13), and the answer started about a third sooner (163 seconds on average instead of 241, over the same three searches). This applies to new visitors; to get it now, set "CPU threads to use" to 4 in the AI settings.
 - In-browser AI models load again on iPhone and iPad. After a search, Safari failed to load the model with "Failed to generate response", and once it failed it kept failing until the tab was closed. The search's hashing code kept WebAssembly memory on the page, and Safari on iOS then refused the memory the model needs. The search cache key now uses the browser's built-in SHA-256, and the argon2 hashing of the search token and the access key runs in a worker that is closed right after.
 - The in-browser model is now loaded once instead of twice. It used to load with one thread for a warmup, unload, and load again with all threads; on iOS the second load doubled the memory in use, and Safari closed the tab. The model is also ready sooner: 3.0 seconds instead of 6.1 for LittleLamb 290M on an iPhone 12 Pro.
 
