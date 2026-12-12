@@ -12,7 +12,6 @@ import {
   SEARCH_UNIT_CONVERSION_HEADER,
 } from "@shared/unitConversion";
 import Dexie, { type Table } from "dexie";
-import { sha256 } from "hash-wasm";
 
 import { invalidateConfig } from "./config";
 import { addLogEntry } from "./logEntries";
@@ -638,9 +637,16 @@ const searchService = {
       timeRange && timeRange !== "any" ? timeRange : null,
       language || null,
     ]);
-    const hash = await sha256(input);
-    // 16 hex chars are enough for a cache key.
-    return hash.slice(0, 16);
+    // The platform digest, not hash-wasm: see `runInWorker` in argon2.ts for
+    // why hash-wasm must stay off the main thread.
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(input),
+    );
+    // 16 hex chars (8 bytes) are enough for a cache key.
+    return Array.from(new Uint8Array(digest, 0, 8), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
   },
 
   async performSearch<T>(

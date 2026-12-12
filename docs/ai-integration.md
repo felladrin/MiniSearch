@@ -30,7 +30,7 @@ Uses `@wllama/wllama` for browser-based inference. Automatically uses WebGPU whe
 1. Checks WebGPU availability via `"gpu" in navigator`
 2. Downloads model from HuggingFace (GGUF format, cached in the browser's Origin Private File System)
 3. Loads model with `n_gpu_layers: 99999` if WebGPU is present, else `0` for CPU-only
-4. Runs a single-threaded warmup pass, then reloads with full thread count
+4. Runs a single-token warmup completion on the loaded model (one load only: a second load right after `exit()` doubled the peak memory, and Safari on iOS closed the tab)
 5. Streams tokens via the OAI-compatible `createChatCompletion` API
 
 One answer runs at a time: every caller that answers with the browser model queues behind the previous one in `client/modules/textGenerationWithWllama.ts`, because two loads at once fail on the browser's exclusive file lock and two cached copies double the memory. A queued answer therefore waits for the one ahead of it to finish and release its model.

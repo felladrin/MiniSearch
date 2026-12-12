@@ -46,7 +46,7 @@ A secondary search stage that takes initial results from SearXNG and re-orders t
 A WebAssembly (WASM) based integration of `llama.cpp` for running LLMs on the CPU in the browser.
 
 - **Initialization**: Loads models from HuggingFace using `initializeWllama`
-- **Warmup**: Includes a warmup phase with a single token completion using `n_threads: 1`
+- **Warmup**: After the load, a single-token completion checks that the model answers. The model is loaded once, with the full thread count: a single-threaded load before it doubled the peak memory, and Safari on iOS closed the tab
 - **OPFS**: Uses the Origin Private File System via Wllama's cache manager to store model shards locally
 - **Models**: GGUF format, Q4_K_S or UD-Q4_K_XL quantized, stored at `Felladrin/gguf-sharded-*` on HuggingFace
 

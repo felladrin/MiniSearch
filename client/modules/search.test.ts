@@ -94,6 +94,14 @@ describe("Search Module", () => {
       }
     });
 
+    it("should keep the key format of the cache entries already stored", async () => {
+      // The first 16 lowercase hex chars of SHA-256(`["query",null,null,null]`),
+      // the key hash-wasm produced before: another format would orphan them.
+      await expect(
+        searchModule.searchServiceInstance.hashQuery("query"),
+      ).resolves.toBe("905ff24b8c9ef65f");
+    });
+
     it("should return different hashes for different queries", async () => {
       const result1 =
         await searchModule.searchServiceInstance.hashQuery("query one");

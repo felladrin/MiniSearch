@@ -1,6 +1,4 @@
-import { ARGON2_PARAMETERS } from "@shared/argon2Parameters";
-import { argon2id, argon2Verify } from "hash-wasm";
-
+import { hashWithArgon2id, verifyArgon2 } from "./argon2";
 import { getConfig } from "./config";
 import { addLogEntry } from "./logEntries";
 import { getLastSearchTokenHash, updateLastSearchTokenHash } from "./pubSub";
@@ -10,10 +8,10 @@ export async function getSearchTokenHash() {
   const lastSearchTokenHash = getLastSearchTokenHash();
 
   try {
-    const lastSearchTokenHashIsValid = await argon2Verify({
+    const lastSearchTokenHashIsValid = await verifyArgon2(
       password,
-      hash: lastSearchTokenHash,
-    });
+      lastSearchTokenHash,
+    );
 
     if (lastSearchTokenHashIsValid) {
       addLogEntry("Using cached search token hash");
@@ -23,15 +21,7 @@ export async function getSearchTokenHash() {
     // An unverifiable cached hash is replaced by a fresh one below.
   }
 
-  const salt = new Uint8Array(16);
-  crypto.getRandomValues(salt);
-
-  const newSearchTokenHash = await argon2id({
-    password,
-    salt,
-    ...ARGON2_PARAMETERS,
-    outputType: "encoded",
-  });
+  const newSearchTokenHash = await hashWithArgon2id(password);
 
   updateLastSearchTokenHash(newSearchTokenHash);
 

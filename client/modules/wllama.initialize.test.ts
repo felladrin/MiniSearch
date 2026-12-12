@@ -28,18 +28,17 @@ describe("initializeWllama", () => {
     instance.exit.mockResolvedValue(undefined);
   });
 
-  it("returns the loaded instance and releases it only between the two loads", async () => {
-    const result = await initializeWllama("repo", "file.gguf");
+  it("loads the model once, with the given parameters, and returns it loaded", async () => {
+    // A second load right after exit() doubled the peak memory, and Safari on
+    // iOS closed the tab while the first instance was still being freed.
+    const model = { n_threads: 2, n_ctx: 4096 };
+
+    const result = await initializeWllama("repo", "file.gguf", { model });
 
     expect(result).toBe(instance);
-    expect(instance.loadModelFromUrl).toHaveBeenCalledTimes(2);
-    expect(instance.exit).toHaveBeenCalledTimes(1);
-    expect(instance.exit.mock.invocationCallOrder[0]).toBeGreaterThan(
-      instance.loadModelFromUrl.mock.invocationCallOrder[0],
-    );
-    expect(instance.exit.mock.invocationCallOrder[0]).toBeLessThan(
-      instance.loadModelFromUrl.mock.invocationCallOrder[1],
-    );
+    expect(instance.loadModelFromUrl).toHaveBeenCalledTimes(1);
+    expect(instance.loadModelFromUrl.mock.calls[0][1]).toEqual(model);
+    expect(instance.exit).not.toHaveBeenCalled();
   });
 
   it("loads the model by its resolve URL, not through the Hugging Face API", async () => {
