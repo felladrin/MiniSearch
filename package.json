@@ -83,8 +83,8 @@
     "temp-dir": "^3.0.0",
     "throttleit": "^3.0.0",
     "tldts": "^7.0.25",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-    "vite-plus": "1.9.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0",
     "wouter": "^3.3.0",
     "yet-another-react-lightbox": "^3.21.6",
     "zod": "^4.3.6"
@@ -112,7 +112,7 @@
   "overrides": {
     "adm-zip": "^0.6.1",
     "deepmerge-ts": "^8.0.1",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
     "vitest": "5.1.2"
   },
   "engines": {
