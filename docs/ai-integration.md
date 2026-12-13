@@ -49,6 +49,14 @@ Models whose chat template thinks by default (Granite 4.2, Gemma 4, Spark X2.6, 
 
 `node scripts/wllama-catalog-check.cjs` HEADs every file of every catalog model on HuggingFace (each shard of a split model) and verifies the claimed sizes; run it after adding or re-sharding a model.
 
+**Adding a model:**
+
+1. Check that the wasm build can run it: the architecture must exist in `node_modules/@wllama/wllama/esm/wasm/wllama.wasm` (grep the binary for the architecture name), and the quant must stay under the two ceilings above. Then run it for real with `npm run bench:wllama -- --model owner/repo/file.gguf` ([wllama benchmark](development-commands.md#wllama-benchmark)), on both devices: speed and answer quality can rank differently on WebGPU and on CPU.
+2. Under 2000 MiB, point the entry at the single GGUF in its original repo. At 2000 MiB or more, shard it (`llama-gguf-split --split --size`, or an equivalent) and publish it to a `Felladrin/gguf-sharded-<QUANT>-<Name>` repo.
+3. Add it to `client/modules/wllama.ts`. A template that thinks by default needs nothing extra (its `reasoning_content` channel is streamed into the thinking UI), but it does need `reasoningBudgetTokens`, so it cannot think past the context without answering.
+4. Run `node scripts/wllama-catalog-check.cjs` and `npx vp test run client/modules/wllama.test.ts`.
+5. Update this document and the defaults in `docs/configuration.md`.
+
 **Configuration:**
 
 - Settings → Inference Type: `Browser`
