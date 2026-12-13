@@ -17,6 +17,7 @@ Things to know:
 
 - The repository is bind-mounted into the dev container, so `node_modules` belongs to whichever side ran `npm install` last, and `docker compose up` runs it in the container. Check before running commands on the host: `ls node_modules/@oxc-parser/` names a `darwin`, `linux` or `win32` binding. With the other platform's install, native bindings fail to load.
 - If `npm run` answers `vp: not found`, `node_modules` is older than `package-lock.json`. Run `npm ci` on the side that owns it.
+- A checkout can lag the lockfile by a major version, and the dependency source you read in `node_modules` is then not what CI runs. Compare `node -p "require('./node_modules/<dep>/package.json').version"` with `node -p "require('./package-lock.json').packages['node_modules/<dep>'].version"`, and run `npm ci` when they differ.
 - Run `git` on the host, not in the container. On 2026-12-12 a `git commit` run through `docker compose run` read a stale view of `.git` and left the index empty; `git reset` rebuilt it from `HEAD`, and no file was lost.
 - The pre-commit hook is `.vite-hooks/pre-commit` (gitleaks, then `vp staged`). A clone from before the move to Vite+ still has `git config core.hooksPath` set to `.husky/_`, where no hook runs; `npm ci` prints a warning about it. Run `npx vp hooks enable --replace-husky` once to switch.
 - Ctrl+C in the terminal does not stop a container started with `docker run`: PID 1 is `/bin/sh -c`, which ignores SIGINT. Use `docker stop <name>`.
@@ -28,6 +29,20 @@ Things to know:
 - **`docker compose exec development-server npm run test:coverage`**: Run tests with coverage report
 
 Failure-injection cases (dependency down, empty results, aborted stream) are catalogued in `docs/failure-injection.md`.
+
+## Typecheck
+
+The project is split across three TypeScript configs, and the default one covers less than its name suggests:
+
+| Config               | Covers                                                              |
+| -------------------- | ------------------------------------------------------------------- |
+| `tsconfig.json`      | `client`, `shared`, `test`                                          |
+| `tsconfig.node.json` | `vite.config.ts`, `server`, `shared`, `e2e`, `playwright.config.ts` |
+| `tsconfig.eval.json` | `eval`, `shared`                                                    |
+
+So `npx tsc --noEmit` reports success while type errors sit in `server/` or `eval/`, and CI then fails on a change that looked clean locally. Only `npm run lint` runs all three configs. `vp check` does not type-check in this repo (`lint.options.typeCheck` is off: tsrs checks file subsets and misreports ambient declarations outside them), so the three `tsc` runs are the typecheck gate.
+
+`npm run lint` chains its stages and names none on a nonzero exit: read which one printed the error. The architectural linter (`scripts/architectural-linter.cjs`) fails on warnings too.
 
 ## Offline eval
 

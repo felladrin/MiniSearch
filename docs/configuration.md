@@ -169,6 +169,12 @@ A search that asks for an official page can miss the official site: an engine an
 
 Settings are stored in browser localStorage and can be changed via the Settings UI.
 
+### Adding a Setting
+
+1. Add it to the default object in `client/modules/settings.ts`.
+2. Add its control under `client/components/Pages/Main/Menu/`, and add its key to that form's `useSettingsForm` keys.
+3. Add it to the matching table below.
+
 ### Core Settings
 
 | Setting                          | Type    | Default    | Description                                                                                             |
