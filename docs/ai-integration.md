@@ -53,7 +53,7 @@ Models whose chat template thinks by default (Granite 4.2, Gemma 4, Spark X2.6, 
 
 - Settings → Inference Type: `Browser`
 - Settings → Wllama Model: Select from dropdown
-- Settings → CPU threads: Relevant only when WebGPU is unavailable
+- Settings → CPU threads: Relevant only when the model runs on the CPU (always the case on iOS, see below)
 
 **WebGPU Detection:**
 
@@ -65,6 +65,18 @@ Models whose chat template thinks by default (Granite 4.2, Gemma 4, Spark X2.6, 
 - The adapter has the `subgroups` feature.
 
 The result and its reason go to the app's logs.
+
+**Safari on iOS:**
+
+Measured on an iPhone 12 Pro (iOS 27.2.1, Safari 27.2) on 2026-12-12. Check these first when the browser model misbehaves on an iPhone or iPad:
+
+- Models run on the CPU. Safari has the WebGPU API and an Apple adapter, but no `subgroups` feature and no `subgroup_id` builtin, so the detection above falls back.
+- wllama runs its compat build, downloaded from jsDelivr. Safari has JSPI but no wasm relaxed SIMD, and wllama needs both for its main build (`needCompat` in `@wllama/wllama`).
+- A page can hold only one 4 GiB wasm memory reservation at a time, and the compat worker asks for exactly that (`maximum: 65536` pages, `shared: true`). Any other wasm memory alive on the page makes the model load fail with `RangeError: Out of memory` ("Failed to generate response" in the UI). So client code must not run wasm on the main thread: SHA digests use `crypto.subtle`, argon2 runs in a worker that is closed after each call (`client/modules/argon2.ts`), and `scripts/architectural-linter.cjs` rejects `hash-wasm` imported anywhere else in `client/`. A second wllama instance (dictation while an answer runs) hits the same limit.
+- Two model instances in memory at once make iOS close the tab, so `initializeWllama` loads the model only once.
+- Safari reports 4 processors on that 6-core chip, and the chip has no SMT, so `getDefaultCpuThreads` uses all of them on iPhone and iPad. With a 927-token prompt, 4 threads processed 20 to 22 tokens/s, 2 threads 8 to 13, and 6 threads were no faster than 4.
+
+To test on a real device, see [Testing on an iPhone](development-commands.md#testing-on-an-iphone).
 
 **Limitations:**
 
