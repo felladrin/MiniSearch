@@ -62,10 +62,13 @@ React 19 + TypeScript + Mantine UI v9 (`@mantine/core`, `@mantine/hooks`, `@mant
 - Coverage reports with `npm run test:coverage`
 - Test files use `.test.ts` suffix
 - Mock files in `client/modules/testUtils.ts`
+- A test earns its place when you can name the change that makes it fail. Prove it: break that thing on purpose and watch the test fail. Assertions that no change can break (`toBeDefined()` on a constructor, a property recomputed from the implementation, a result true by construction) do not count.
+- A fix comes with a test that fails on the old code for the right reason.
 
 ## Documentation
 
 - Do not cite line numbers in docs (for example, `file.ts#123-456`). The ranges go stale when the source moves. Name the symbol instead, and keep a file path only when it is the only locator for what the sentence describes.
+- Oxfmt pads each Markdown table column to its widest cell, and `npm run lint` fails on a table that is not padded. Editing the widest cell of a column realigns every row; to keep the diff to one line, keep that cell's length, or say in the PR that the realignment is only formatting.
 
 ## Related Topics
 

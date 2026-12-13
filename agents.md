@@ -47,6 +47,7 @@ This is your navigation hub. Start here, follow the links, and return when you n
 
 - **`docs/development-commands.md`** - Docker, npm, and testing commands
 - **`docs/failure-injection.md`** - Graceful-degradation test matrix
+- **`docs/development-commands.md#testing-on-an-iphone`** - Driving Safari on an iPhone from a Mac; read Safari on iOS in `docs/ai-integration.md` first
 - **`docs/coding-conventions.md`** - Style guide and patterns
 - **`docs/pull-requests.md`** - PR process and merge philosophy
 - **`docs/core-technologies.md`** - Technology stack and dependencies
@@ -244,6 +245,8 @@ npm run test
 
 Inside the dev container, prefix either command with `docker compose exec development-server`.
 
+On the host, first check that `node_modules` is the host's own install, and run `git` on the host, never in the container (see `docs/development-commands.md#docker`).
+
 `npm run lint` runs:
 
 - Vite+ check (Oxfmt formatting, Oxlint linting with type-aware rules)
@@ -252,6 +255,8 @@ Inside the dev container, prefix either command with `docker compose exec develo
 - jscpd (copy-paste detection)
 - Custom architectural linter
 - Doc gardening and documentation validator scripts
+
+A nonzero exit names no stage: read which one printed the error. The architectural linter also fails on warnings.
 
 ### A bare `tsc` is not a full typecheck
 

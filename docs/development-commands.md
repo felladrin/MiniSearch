@@ -13,6 +13,14 @@
 - **`docker compose up`**: Development environment with SearXNG and Node.js
 - **`docker compose -f docker-compose.production.yml up --build`**: Production deployment
 
+Things to know:
+
+- The repository is bind-mounted into the dev container, so `node_modules` belongs to whichever side ran `npm install` last, and `docker compose up` runs it in the container. Check before running commands on the host: `ls node_modules/@oxc-parser/` names a `darwin`, `linux` or `win32` binding. With the other platform's install, native bindings fail to load.
+- If `npm run` answers `vp: not found`, `node_modules` is older than `package-lock.json`. Run `npm ci` on the side that owns it.
+- Run `git` on the host, not in the container. On 2026-12-12 a `git commit` run through `docker compose run` read a stale view of `.git` and left the index empty; `git reset` rebuilt it from `HEAD`, and no file was lost.
+- The pre-commit hook is `.vite-hooks/pre-commit` (gitleaks, then `vp staged`). A clone from before the move to Vite+ still has `git config core.hooksPath` set to `.husky/_`, where no hook runs; `npm ci` prints a warning about it. Run `npx vp hooks enable --replace-husky` once to switch.
+- Ctrl+C in the terminal does not stop a container started with `docker run`: PID 1 is `/bin/sh -c`, which ignores SIGINT. Use `docker stop <name>`.
+
 ## Testing
 
 - **`docker compose exec development-server npm run test`**: Run Vitest tests
@@ -62,6 +70,12 @@ Things to know:
 - An old system Chrome is not a stand-in: Chrome 137 rejects the `subgroup_id` WGSL builtin that wllama's WebGPU shaders use, so every model aborts on WebGPU there.
 - The browser profile lives in `<system temp>/minisearch-wllama-bench-profile`, so OPFS keeps each model after its first download. Delete that folder to reclaim the space.
 - On a failure the script prints the page's last console lines; llama.cpp's reason for an abort is usually among them.
+- One run is noise: the app samples instead of decoding greedily, and one model's score once moved from 49 to 25 points between runs. Use `--runs 3` before ranking one model above another.
+- Parallel runs make the timings useless. Use them for answer quality only.
+- A model with a missing shard in a profile's OPFS cache makes wllama throw while it lists the cache, so other models fail to load in that profile too. Use a fresh `--profile` instead of debugging the model.
+- A Hugging Face download can stall with no error. If the profile folder stops growing, rerun that model.
+- A thinking model with no `reasoningBudgetTokens` in the catalog is not capped at all. `reasoning_budget_tokens` is a load parameter: passed to `createChatCompletion`, it does nothing.
+- To run it next to the dev server, use a separate git worktree with its own `npm ci --ignore-scripts`. The container's `npm install` would otherwise replace the host's `node_modules`, and a `node_modules` symlinked from another worktree makes Vite refuse `wllama.wasm?url`.
 
 ### Coverage Reports for AI Analysis
 
@@ -127,6 +141,24 @@ The production image is published to `ghcr.io` with multi-platform support (linu
 
 - **Publish Docker Image**: Triggered via GitHub UI from `main`, with an optional CalVer `version` input (leave it empty to auto-compute today's date in UTC and the next free same-day sequence) — builds and pushes the image to GitHub Container Registry, then pushes the git tag and publishes the GitHub Release
 - **Deploy to Hugging Face**: Triggered via GitHub UI — syncs the repository to a Hugging Face Space using configuration from `.github/hf-space-config.yml`
+
+A successful workflow run only means the upload finished; the Space builds its image after that. The deploy is live when the Space's `/status` reports the deployed commit in `build.gitCommit`. To check a published image, `docker buildx imagetools inspect ghcr.io/felladrin/minisearch:<version>` shows its digest (the version tag and `latest` share it), and `docker run` on it serves the same `/status`.
+
+## Testing on an iPhone
+
+Safari on iOS behaves differently from desktop browsers (see [Safari on iOS](ai-integration.md#wllama)), and desktop Safari is not a stand-in. A Mac can drive the Safari of an iPhone connected by cable with `safaridriver`, which ships with macOS, through plain WebDriver calls:
+
+1. On the iPhone, turn on Settings > Apps > Safari > Advanced > Web Inspector and Remote Automation. Keep it unlocked, and set Auto-Lock to Never for long tests: a locked device ends the session.
+2. On the Mac, find the device id with `xcrun devicectl list devices`, then start `safaridriver -p 4444 --diagnose`. Its log goes to `~/Library/Logs/com.apple.WebDriver/`.
+3. Open a session with `POST http://localhost:4444/session` and the capabilities `{"browserName": "Safari", "platformName": "iOS", "safari:useSimulator": false, "safari:deviceUDID": "<id>"}`. A device takes one session at a time: `DELETE /session/<id>` before opening another.
+4. Use `/url` to navigate and `/execute/sync` or `/execute/async` to run code in the page. Raise the script timeout with `POST /session/<id>/timeouts` and `{"script": <ms>}`: an answer from the browser model takes minutes on a phone. A single call still stopped at 15 minutes, so start a long benchmark in the page, push its results into a `window` array, and poll that.
+
+Things to know:
+
+- The phone needs a secure context for `crossOriginIsolated` and OPFS, so a LAN address of a local server does not work. Test the Hugging Face Space, or a local build behind an HTTPS tunnel.
+- WebDriver has no console access. Wrap `console.*` and listen for `error` and `unhandledrejection` into a `window` array right after navigating.
+- Each session starts with empty storage. To test a load from the cache, fill it first with `CacheManager` from `@wllama/wllama` (the same version as `package.json`), which downloads without loading the model.
+- When iOS closes the tab (out of memory), the only sign is `invalid session id` on the next call.
 
 ## Quality Assurance
 
