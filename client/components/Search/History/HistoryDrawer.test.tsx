@@ -106,6 +106,24 @@ function drawerWithOneEntry() {
   return { user, onSearchSelect, deleteEntry, entry };
 }
 
+/**
+ * Renders the drawer with two stored searches and returns the delete spy,
+ * the user, and the entry card elements in render order for scoped queries.
+ */
+function drawerWithTwoEntries() {
+  const deleteEntry = vi.fn();
+  const entries = [makeEntry(1, "quantum tunneling"), makeEntry(2, "mochi")];
+  mockHistory({ filteredSearches: entries, deleteEntry });
+
+  const user = userEvent.setup();
+  renderDrawer();
+  return {
+    user,
+    deleteEntry,
+    cards: screen.getAllByTestId("history-entry-card"),
+  };
+}
+
 describe("HistoryDrawer component", () => {
   beforeEach(() => {
     mockSettings(true);
@@ -301,17 +319,13 @@ describe("HistoryDrawer component", () => {
   });
 
   it("cancels the pending delete when focus leaves the button", async () => {
-    const entries = [makeEntry(1, "quantum tunneling"), makeEntry(2, "mochi")];
-    const deleteEntry = vi.fn();
-    mockHistory({ filteredSearches: entries, deleteEntry });
-
-    const user = userEvent.setup();
-    renderDrawer();
+    const { user, deleteEntry, cards } = drawerWithTwoEntries();
     await screen.findByText("quantum tunneling");
 
-    // Two entries so Tab moves focus to another button instead of leaving
-    // the drawer; the assertions look at the armed entry's card only.
-    const armedCard = screen.getAllByTestId("history-entry-card")[0];
+    // Two entries so the assertions scope to one card, with Tab landing on
+    // the other entry's button; Mantine traps focus in the drawer, so Tab
+    // cannot leave it either way.
+    const armedCard = cards[0];
     const deleteButton = within(armedCard).getByRole("button", {
       name: "Delete search",
     });
@@ -329,6 +343,58 @@ describe("HistoryDrawer component", () => {
     // the pointer away does, so a later activation cannot confirm the
     // earlier request.
     within(armedCard).getByRole("button", { name: "Delete search" });
+    expect(deleteEntry).not.toHaveBeenCalled();
+  });
+
+  it("starts a fresh confirmation when focus returns and Enter is pressed", async () => {
+    const { user, deleteEntry } = drawerWithOneEntry();
+    await screen.findByText("quantum tunneling");
+
+    const deleteButton = screen.getByRole("button", { name: "Delete search" });
+    deleteButton.focus();
+    await user.keyboard("{Enter}");
+    screen.getByRole("button", { name: "Click again to confirm delete" });
+
+    await user.tab();
+    screen.getByRole("button", { name: "Delete search" });
+
+    // The issue's exact scenario: back on the same button, one Enter must
+    // ask for confirmation again instead of confirming the request made
+    // before focus left.
+    deleteButton.focus();
+    await user.keyboard("{Enter}");
+
+    expect(
+      screen.getByRole("button", { name: "Click again to confirm delete" }),
+    ).toBeInTheDocument();
+    expect(deleteEntry).not.toHaveBeenCalled();
+  });
+
+  it("keeps the armed entry armed when the pointer leaves another button", async () => {
+    const { user, deleteEntry, cards } = drawerWithTwoEntries();
+    await screen.findByText("quantum tunneling");
+
+    const armedButton = within(cards[0]).getByRole("button", {
+      name: "Delete search",
+    });
+    armedButton.focus();
+    await user.keyboard("{Enter}");
+    within(cards[0]).getByRole("button", {
+      name: "Click again to confirm delete",
+    });
+
+    // The pointer never touched the armed button and focus stays on it, so
+    // the other button's leave must not cancel its pending delete.
+    const otherButton = within(cards[1]).getByRole("button", {
+      name: "Delete search",
+    });
+    await user.hover(otherButton);
+    await user.unhover(otherButton);
+    expect(document.activeElement).toBe(armedButton);
+
+    within(cards[0]).getByRole("button", {
+      name: "Click again to confirm delete",
+    });
     expect(deleteEntry).not.toHaveBeenCalled();
   });
 
