@@ -66,6 +66,14 @@ export default function HistoryDrawer({
     searchHistory(searchQuery);
   }, [searchQuery, searchHistory]);
 
+  // Closing the drawer must cancel a pending delete: a drawer kept mounted
+  // can close with focus still on the delete button, so no blur fires.
+  useEffect(() => {
+    if (drawerProps.opened === false) {
+      setPendingDeleteId(null);
+    }
+  }, [drawerProps.opened]);
+
   const handleSearchSelect = (search: SearchEntry) => {
     if (onSearchSelect) {
       onSearchSelect(search);
@@ -96,6 +104,7 @@ export default function HistoryDrawer({
   const renderSearchItem = (search: SearchEntry, index: number) => (
     <Card
       key={search.id || index}
+      data-testid="history-entry-card"
       p="sm"
       radius="md"
       style={{ cursor: "pointer" }}
@@ -155,6 +164,11 @@ export default function HistoryDrawer({
               if (search.id) handleDeleteClick(search.id);
             }}
             onMouseLeave={() => {
+              if (pendingDeleteId === search.id) {
+                cancelDelete();
+              }
+            }}
+            onBlur={() => {
               if (pendingDeleteId === search.id) {
                 cancelDelete();
               }
