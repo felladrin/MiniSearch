@@ -122,8 +122,14 @@ describe("WllamaModelSelect", () => {
     fireEvent.keyDown(modelInput(), { key: "Escape" });
     cache.getModels.mockResolvedValue([cachedModel(qwenUrl, "valid")]);
 
-    expect(
-      await openPickerAndWaitForOption(`${qwenOption} • Downloaded`),
-    ).toBeInTheDocument();
+    fireEvent.mouseDown(modelInput());
+    fireEvent.click(modelInput());
+
+    // Mantine 9.9.1 holds a reopened dropdown at `visibility: hidden` until
+    // floating-ui positions it (`PopoverDropdown.mjs`, `waitingForPosition`),
+    // and the `ResizeObserver` stub in client/setupTests.ts means that never
+    // happens under jsdom. A hidden subtree has no accessible name, so wait for
+    // the option's label text rather than for its role name.
+    await screen.findByText(`${qwenOption} • Downloaded`);
   });
 });
