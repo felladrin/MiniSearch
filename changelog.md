@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-14
+
+- The History drawer's delete button no longer keeps its "Click again to confirm delete" state after you leave it. Moving the pointer away already cancelled the pending delete; moving the focus away with Tab, or closing the drawer, now cancels it too, so a later press asks for confirmation again instead of deleting on a single press. Deleting still takes two presses on the same button without leaving it.
+
 ## 2026-12-12
 
 - On iPhone and iPad, the in-browser model now uses every processor Safari reports, instead of half. On an iPhone 12 Pro, it reads the prompt about twice as fast (20 to 22 tokens per second instead of 8 to 13), and the answer started about a third sooner (163 seconds on average instead of 241, over the same three searches). This applies to new visitors; to get it now, set "CPU threads to use" to 4 in the AI settings.
