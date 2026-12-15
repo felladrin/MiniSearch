@@ -5,6 +5,7 @@ Notable changes, grouped by date, most recent first.
 ## 2026-12-15
 
 - A citation pill in an AI answer no longer gets clipped at the right edge of the answer card. A link near the edge now reveals its full text leftward, and a link too long for the room on either side of it is truncated with an ellipsis instead of being cut off.
+- "Clear all data" in App Data now asks for confirmation in a dialog that matches the rest of the app, instead of the browser's own confirmation box.
 
 ## 2026-12-14
 
