@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-15
+
+- "Clear all data" in App Data now asks for confirmation in a dialog that matches the rest of the app, instead of the browser's own confirmation box.
+
 ## 2026-12-14
 
 - The History drawer's delete button no longer keeps its "Click again to confirm delete" state after you leave it. Moving the pointer away already cancelled the pending delete; moving the focus away with Tab, or closing the drawer, now cancels it too, so a later press asks for confirmation again instead of deleting on a single press. Deleting still takes two presses on the same button without leaving it.

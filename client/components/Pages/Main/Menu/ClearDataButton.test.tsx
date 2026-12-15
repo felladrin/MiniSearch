@@ -39,11 +39,13 @@ function renderClearDataButton() {
 }
 
 describe("ClearDataButton", () => {
-  /** Presses the button and waits for the teardown to reload the page. */
+  /** Presses the button, confirms in the modal, and waits for the reload. */
   async function pressClearAllData() {
     const user = userEvent.setup();
     renderClearDataButton();
     await user.click(screen.getByRole("button", { name: "Clear all data" }));
+    // Mantine's Modal mounts its content on a transition, so wait for it.
+    await user.click(await screen.findByRole("button", { name: "Clear data" }));
     await waitFor(() => expect(reloadMock).toHaveBeenCalledTimes(1));
   }
 
@@ -62,7 +64,6 @@ describe("ClearDataButton", () => {
       // oxlint-disable-next-line typescript/no-misused-spread -- mocking location, a plain object is intended
       value: { ...originalLocation, reload: reloadMock },
     });
-    vi.spyOn(self, "confirm").mockReturnValue(true);
     vi.spyOn(Dexie, "getDatabaseNames").mockResolvedValue(["minisearch-db"]);
     vi.spyOn(Dexie, "delete").mockResolvedValue(undefined);
     vi.mocked(clearWllamaCache).mockResolvedValue(undefined);
@@ -154,14 +155,30 @@ describe("ClearDataButton", () => {
     expect(addLogEntry).toHaveBeenCalledWith("All data cleared successfully");
   });
 
-  it("does nothing when confirmation is cancelled", async () => {
-    vi.spyOn(self, "confirm").mockReturnValue(false);
-
+  it("asks for confirmation in a modal, not a browser dialog", async () => {
+    const confirmSpy = vi.spyOn(self, "confirm");
     const user = userEvent.setup();
     renderClearDataButton();
 
     await user.click(screen.getByRole("button", { name: "Clear all data" }));
 
+    expect(await screen.findByRole("dialog")).toHaveTextContent(
+      /permanently deletes all your saved searches, AI responses and chat messages/i,
+    );
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(clearWllamaCache).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when confirmation is cancelled", async () => {
+    const user = userEvent.setup();
+    renderClearDataButton();
+
+    await user.click(screen.getByRole("button", { name: "Clear all data" }));
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
     expect(localStorage.getItem("sample-key")).toBe("sample-value");
     expect(clearWllamaCache).not.toHaveBeenCalled();
     expect(reloadMock).not.toHaveBeenCalled();
