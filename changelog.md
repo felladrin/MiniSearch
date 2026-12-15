@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-15
+
+- A citation pill in an AI answer no longer gets clipped at the right edge of the answer card. A link near the edge now reveals its full text leftward, and a link too long for the room on either side of it is truncated with an ellipsis instead of being cut off.
+
 ## 2026-12-14
 
 - The History drawer's delete button no longer keeps its "Click again to confirm delete" state after you leave it. Moving the pointer away already cancelled the pending delete; moving the focus away with Tab, or closing the drawer, now cancels it too, so a later press asks for confirmation again instead of deleting on a single press. Deleting still takes two presses on the same button without leaving it.

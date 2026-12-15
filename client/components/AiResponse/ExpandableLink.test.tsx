@@ -20,7 +20,10 @@ const createdObservers: FakeResizeObserver[] = [];
 const observedTargets = new Set<Element>();
 
 class FakeResizeObserver {
-  constructor(_callback: ResizeObserverCallback) {
+  callback: ResizeObserverCallback;
+
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
     createdObservers.push(this);
   }
 
@@ -57,6 +60,74 @@ function getFullText() {
   return screen.getByTestId("expandable-link-full");
 }
 
+// jsdom resolves the overlay's 0.75em inline padding to 12px per side (24px
+// total), so the inner span's scrollWidth is the full overlay width minus 24.
+const JSDOM_OVERLAY_PADDING = 24;
+
+interface LayoutSpec {
+  clipping: { left: number; right: number };
+  anchor: { left: number; right: number };
+  fullTextWidth: number;
+}
+
+function mockLayout({ clipping, anchor, fullTextWidth }: LayoutSpec) {
+  const rect = (left: number, right: number): DOMRect =>
+    ({
+      x: left,
+      y: 0,
+      left,
+      top: 0,
+      right,
+      bottom: 24,
+      width: right - left,
+      height: 24,
+      toJSON: () => ({}),
+    }) as DOMRect;
+
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: Element) {
+      if (this.getAttribute("data-testid") === "clipping-ancestor") {
+        return rect(clipping.left, clipping.right);
+      }
+      if (this.getAttribute("href") === "https://dictionary.cambridge.org") {
+        return rect(anchor.left, anchor.right);
+      }
+      return rect(0, 0);
+    },
+  );
+  vi.spyOn(Element.prototype, "clientLeft", "get").mockImplementation(function (
+    this: Element,
+  ) {
+    return this.getAttribute("data-testid") === "clipping-ancestor" ? 1 : 0;
+  });
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(
+    function (this: Element) {
+      return this.getAttribute("data-testid") === "clipping-ancestor"
+        ? clipping.right - clipping.left - 2
+        : 0;
+    },
+  );
+  vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(
+    function (this: Element) {
+      return this.getAttribute("data-testid") === "expandable-link-full"
+        ? 0
+        : fullTextWidth - JSDOM_OVERLAY_PADDING;
+    },
+  );
+}
+
+function renderClippedLink() {
+  return render(
+    <MantineProvider>
+      <div data-testid="clipping-ancestor" style={{ overflow: "hidden" }}>
+        <ExpandableLink href="https://dictionary.cambridge.org">
+          dictionary.cambridge.org
+        </ExpandableLink>
+      </div>
+    </MantineProvider>,
+  );
+}
+
 describe("ExpandableLink", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -67,6 +138,7 @@ describe("ExpandableLink", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("starts expanded and auto-collapses after 3 s", () => {
@@ -169,6 +241,35 @@ describe("ExpandableLink", () => {
     expect(observedTargets).toHaveLength(1);
   });
 
+  it("keeps the clipping ancestor observed while another link still uses it", () => {
+    const renderClippedLinks = (labels: string[]) => (
+      <MantineProvider>
+        <div data-testid="clipping-ancestor" style={{ overflow: "hidden" }}>
+          {labels.map((label) => (
+            <ExpandableLink
+              key={label}
+              href={`https://example.com/${label.toLowerCase()}`}
+            >
+              {label}
+            </ExpandableLink>
+          ))}
+        </div>
+      </MantineProvider>
+    );
+
+    const view = render(renderClippedLinks(["Alpha", "Beta", "Gamma"]));
+    expect(observedTargets.has(screen.getByTestId("clipping-ancestor"))).toBe(
+      true,
+    );
+
+    view.rerender(renderClippedLinks(["Beta", "Gamma"]));
+    const clippingAncestor = screen.getByTestId("clipping-ancestor");
+    expect(observedTargets.has(clippingAncestor)).toBe(true);
+
+    view.unmount();
+    expect(observedTargets.has(clippingAncestor)).toBe(false);
+  });
+
   it("animates only transform and opacity", () => {
     renderLink();
     const link = screen.getByRole("link");
@@ -251,6 +352,143 @@ describe("ExpandableLink", () => {
     renderLink(label);
 
     expect(getPill().textContent).toBe(expected);
+  });
+
+  it("flips the overlay leftward at the clipping ancestor's edge, not just the viewport", () => {
+    // The Card's padding box ends at 975, well before the 1024px viewport.
+    // The bare 126px text fits on the right (136px available); only counting
+    // the 24px overlay padding makes it 150px, which overflows the Card.
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 831, right: 855 },
+      fullTextWidth: 150,
+    });
+
+    renderClippedLink();
+
+    const fullText = getFullText();
+    expect(fullText.style.right).toBe("0px");
+    expect(fullText.style.left).toBe("");
+    expect(fullText.style.maxWidth).toBe("");
+  });
+
+  it("leaves the uncapped inner span unclipped", () => {
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 700, right: 724 },
+      fullTextWidth: 150,
+    });
+
+    renderClippedLink();
+
+    const fullText = getFullText();
+    expect(fullText.style.maxWidth).toBe("");
+
+    const inner = fullText.firstElementChild as HTMLElement;
+    expect(inner.style.overflow).toBe("");
+    expect(inner.style.textOverflow).toBe("");
+  });
+
+  it("does not cap the overlay while the anchor has no width", () => {
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 0, right: 0 },
+      fullTextWidth: 1432,
+    });
+
+    renderClippedLink();
+
+    const fullText = getFullText();
+    expect(fullText.style.maxWidth).toBe("");
+    expect(fullText.style.left).toBe("0px");
+    expect(fullText.style.right).toBe("");
+  });
+
+  it("skips an inline ancestor that reports no clipping box", () => {
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 831, right: 855 },
+      fullTextWidth: 150,
+    });
+
+    render(
+      <MantineProvider>
+        <div data-testid="clipping-ancestor" style={{ overflow: "hidden" }}>
+          <span
+            data-testid="inline-ancestor"
+            style={{ display: "inline", overflow: "hidden" }}
+          >
+            <ExpandableLink href="https://dictionary.cambridge.org">
+              dictionary.cambridge.org
+            </ExpandableLink>
+          </span>
+        </div>
+      </MantineProvider>,
+    );
+
+    expect(getFullText().style.right).toBe("0px");
+  });
+
+  it("re-measures when the clipping ancestor resizes", () => {
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 700, right: 724 },
+      fullTextWidth: 150,
+    });
+
+    renderClippedLink();
+    expect(getFullText().style.right).toBe("");
+
+    const clippingAncestor = screen.getByTestId("clipping-ancestor");
+    expect(observedTargets.has(clippingAncestor)).toBe(true);
+
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 831, right: 855 },
+      fullTextWidth: 150,
+    });
+
+    act(() => {
+      createdObservers[0].callback(
+        [{ target: clippingAncestor } as unknown as ResizeObserverEntry],
+        createdObservers[0] as unknown as ResizeObserver,
+      );
+    });
+
+    expect(getFullText().style.right).toBe("0px");
+  });
+
+  it("caps the overlay and ellipsizes when the full text is wider than the clipping ancestor", () => {
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 831, right: 855 },
+      fullTextWidth: 1432,
+    });
+
+    renderClippedLink();
+
+    const fullText = getFullText();
+    expect(fullText.style.right).toBe("0px");
+    expect(fullText.style.maxWidth).toBe("798px");
+
+    const inner = fullText.firstElementChild as HTMLElement;
+    expect(inner.style.overflow).toBe("hidden");
+    expect(inner.style.textOverflow).toBe("ellipsis");
+  });
+
+  it("caps the overlay to the roomier side when the link is near the left edge", () => {
+    mockLayout({
+      clipping: { left: 48, right: 976 },
+      anchor: { left: 405, right: 429 },
+      fullTextWidth: 1432,
+    });
+
+    renderClippedLink();
+
+    const fullText = getFullText();
+    expect(fullText.style.left).toBe("0px");
+    expect(fullText.style.right).toBe("");
+    expect(fullText.style.maxWidth).toBe("562px");
   });
 
   it("falls back to the first code point without Intl.Segmenter", () => {

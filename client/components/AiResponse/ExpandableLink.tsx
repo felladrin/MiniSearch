@@ -6,15 +6,15 @@ interface ExpandableLinkProps {
   children: React.ReactNode;
 }
 
-/** Gap kept between the expanded overlay and the viewport edge before flipping. */
-const VIEWPORT_EDGE_MARGIN = 8;
+/** Gap kept between the expanded overlay and the clipping edge before flipping. */
+const CLIPPING_EDGE_MARGIN = 8;
 
 /**
  * One module-level ResizeObserver shared by every mounted ExpandableLink, so a
  * 30-link answer does not register 30 listeners, each forcing a `scrollWidth`
  * read.
  */
-const resizeCallbacks = new Map<Element, () => void>();
+const resizeCallbacks = new Map<Element, Set<() => void>>();
 let sharedObserver: ResizeObserver | null = null;
 
 /**
@@ -28,7 +28,7 @@ function getSharedObserver(): ResizeObserver | null {
   if (!sharedObserver) {
     sharedObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        resizeCallbacks.get(entry.target)?.();
+        resizeCallbacks.get(entry.target)?.forEach((callback) => callback());
       }
     });
   }
@@ -37,20 +37,35 @@ function getSharedObserver(): ResizeObserver | null {
 
 /**
  * Registers `onResize` with the shared observer for `element` and returns an
- * unregister function. The observer instance used at registration is captured,
- * so cleanup is correct even if the global disappears in between.
+ * unregister function. Multiple callbacks can share an element (one answer's
+ * links all watch the same clipping ancestor); the observer stops watching it
+ * only when the last callback leaves. The observer instance used at
+ * registration is captured, so cleanup is correct even if the global disappears
+ * in between.
  */
 function registerResizeListener(
   element: Element,
   onResize: () => void,
 ): () => void {
   const observer = getSharedObserver();
-  resizeCallbacks.set(element, onResize);
-  observer?.observe(element);
+  let callbacks = resizeCallbacks.get(element);
+  if (!callbacks) {
+    callbacks = new Set();
+    resizeCallbacks.set(element, callbacks);
+    observer?.observe(element);
+  }
+  callbacks.add(onResize);
 
   return () => {
-    resizeCallbacks.delete(element);
-    observer?.unobserve(element);
+    const current = resizeCallbacks.get(element);
+    if (!current) {
+      return;
+    }
+    current.delete(onResize);
+    if (current.size === 0) {
+      resizeCallbacks.delete(element);
+      observer?.unobserve(element);
+    }
   };
 }
 
@@ -84,6 +99,46 @@ function getFirstGrapheme(text: string): string {
 }
 
 /**
+ * Nearest ancestor that clips overflow, skipping inline and `display: contents`
+ * boxes that report no clipping box of their own. Returns null when no ancestor
+ * clips and the viewport is the boundary.
+ */
+function findClippingAncestor(element: Element): Element | null {
+  let ancestor = element.parentElement;
+  while (ancestor) {
+    const { display, overflowX } = getComputedStyle(ancestor);
+    if (
+      overflowX &&
+      overflowX !== "visible" &&
+      display !== "inline" &&
+      display !== "contents"
+    ) {
+      return ancestor;
+    }
+    ancestor = ancestor.parentElement;
+  }
+  return null;
+}
+
+/**
+ * Horizontal bounds of the clipping ancestor's padding box, or the viewport
+ * when no ancestor clips. The expanded pill must stay inside this boundary: the
+ * answer Card clips its contents, so checking the viewport alone lets a link
+ * near the Card's right edge overflow the Card.
+ */
+function getClippingBounds(clippingAncestor: Element | null): {
+  left: number;
+  right: number;
+} {
+  if (!clippingAncestor) {
+    return { left: 0, right: window.innerWidth };
+  }
+  const rect = clippingAncestor.getBoundingClientRect();
+  const left = rect.left + clippingAncestor.clientLeft;
+  return { left, right: left + clippingAncestor.clientWidth };
+}
+
+/**
  * Citation link that collapses to a first-character pill and reveals the full
  * link text on hover/focus, auto-collapsing after 3 s.
  *
@@ -102,7 +157,11 @@ export default function ExpandableLink({
   const timerRef = React.useRef<number | null>(null);
   const anchorRef = React.useRef<HTMLAnchorElement>(null);
   const fullTextRef = React.useRef<HTMLSpanElement>(null);
+  const fullTextContentRef = React.useRef<HTMLSpanElement>(null);
   const [expandLeftward, setExpandLeftward] = React.useState(false);
+  const [overlayMaxWidth, setOverlayMaxWidth] = React.useState<number | null>(
+    null,
+  );
 
   React.useEffect(() => {
     timerRef.current = window.setTimeout(() => {
@@ -134,26 +193,55 @@ export default function ExpandableLink({
 
   React.useEffect(() => {
     const textElement = fullTextRef.current;
+    const contentElement = fullTextContentRef.current;
     const anchorElement = anchorRef.current;
-    if (!textElement || !anchorElement) {
+    if (!textElement || !contentElement || !anchorElement) {
       return;
     }
 
+    const clippingAncestor = findClippingAncestor(anchorElement);
+
     const measure = () => {
-      // The overlay is shrink-to-fit, so its scrollWidth is the full text width.
-      // The flip decision uses the anchor's viewport position (stable regardless
-      // of which side the overlay is currently anchored to) so a link near the
-      // right edge reveals leftward instead of overflowing the viewport.
-      const fullTextWidth = textElement.scrollWidth;
-      const { left } = anchorElement.getBoundingClientRect();
-      setExpandLeftward(
-        left + fullTextWidth > window.innerWidth - VIEWPORT_EDGE_MARGIN,
-      );
+      // Measure the inner span so a cap does not shrink the full text width, and
+      // compare the anchor against the nearest clipping ancestor so a link near
+      // its right edge reveals leftward instead of being clipped.
+      const overlayStyle = getComputedStyle(textElement);
+      const fullTextWidth =
+        contentElement.scrollWidth +
+        (parseFloat(overlayStyle.paddingLeft) || 0) +
+        (parseFloat(overlayStyle.paddingRight) || 0);
+      const anchorRect = anchorElement.getBoundingClientRect();
+      const bounds = getClippingBounds(clippingAncestor);
+      // A hidden or collapsed container has no room to measure against; keep
+      // the last state until it becomes visible and the overlay or clipping
+      // ancestor resizes.
+      if (anchorRect.width === 0 || bounds.right <= bounds.left) {
+        return;
+      }
+      const availableRight =
+        bounds.right - anchorRect.left - CLIPPING_EDGE_MARGIN;
+      const availableLeft =
+        anchorRect.right - bounds.left - CLIPPING_EDGE_MARGIN;
+      const fitsRight = fullTextWidth <= availableRight;
+      const fitsLeft = fullTextWidth <= availableLeft;
+      const flip = !fitsRight && (fitsLeft || availableLeft > availableRight);
+      const available = flip ? availableLeft : availableRight;
+
+      setExpandLeftward(flip);
+      setOverlayMaxWidth(fitsRight || fitsLeft ? null : Math.max(0, available));
     };
 
     // Measure once even when ResizeObserver is missing, so the flip state is set.
     measure();
-    return registerResizeListener(textElement, measure);
+    const unregisterOverlay = registerResizeListener(textElement, measure);
+    const unregisterClipping = clippingAncestor
+      ? registerResizeListener(clippingAncestor, measure)
+      : null;
+
+    return () => {
+      unregisterOverlay();
+      unregisterClipping?.();
+    };
   }, []);
 
   // Slide the overlay in from the pill side it grows out of.
@@ -212,6 +300,8 @@ export default function ExpandableLink({
           top: 0,
           ...(expandLeftward ? { right: 0 } : { left: 0 }),
           height: "100%",
+          maxWidth:
+            overlayMaxWidth === null ? undefined : `${overlayMaxWidth}px`,
           display: "flex",
           alignItems: "center",
           whiteSpace: "nowrap",
@@ -228,7 +318,20 @@ export default function ExpandableLink({
           pointerEvents: isExpanded ? "auto" : "none",
         }}
       >
-        {children}
+        <span
+          ref={fullTextContentRef}
+          style={{
+            minWidth: 0,
+            ...(overlayMaxWidth === null
+              ? {}
+              : {
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }),
+          }}
+        >
+          {children}
+        </span>
       </span>
     </Button>
   );
