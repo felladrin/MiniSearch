@@ -1,4 +1,4 @@
-import { Button, Stack, Text } from "@mantine/core";
+import { Button, Group, Modal, Stack, Text } from "@mantine/core";
 import Dexie from "dexie";
 import { useState } from "react";
 import { useLocation } from "wouter";
@@ -15,14 +15,11 @@ export default function ClearDataButton() {
     isClearingData: false,
     hasClearedData: false,
   });
+  const [showConfirm, setShowConfirm] = useState(false);
   const [, navigate] = useLocation();
 
-  const handleClearDataButtonClick = async () => {
-    const sureToDelete = self.confirm(
-      "Are you sure you want to clear all data? This resets the settings, deletes the cached files (including downloaded AI models) and permanently deletes all your saved searches, AI responses and chat messages. This cannot be undone.",
-    );
-
-    if (!sureToDelete) return;
+  const clearData = async () => {
+    setShowConfirm(false);
 
     addLogEntry("User initiated data clearing");
 
@@ -98,7 +95,7 @@ export default function ClearDataButton() {
   return (
     <Stack gap="xs">
       <Button
-        onClick={handleClearDataButtonClick}
+        onClick={() => setShowConfirm(true)}
         variant="default"
         loading={state.isClearingData}
         loaderProps={{ type: "bars" }}
@@ -110,6 +107,34 @@ export default function ClearDataButton() {
         Reset settings, delete cached files and erase your search and chat
         history.
       </Text>
+
+      <Modal
+        opened={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        title="Clear all data"
+        centered
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            This resets the settings, deletes the cached files (including
+            downloaded AI models) and permanently deletes all your saved
+            searches, AI responses and chat messages. This cannot be undone.
+          </Text>
+
+          <Group justify="flex-end" gap="sm">
+            <Button variant="subtle" color="default" onClick={clearData}>
+              Clear data
+            </Button>
+            <Button
+              variant="default"
+              color="default"
+              onClick={() => setShowConfirm(false)}
+            >
+              Cancel
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Stack>
   );
 }
