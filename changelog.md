@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-16
+
+- Text search results now show each site's favicon next to its domain. This instance's server fetches the icon from the site itself, first at `/favicon.ico` and then from the icons its page declares, and keeps what it finds in a bounded in-memory cache, so a site is asked again only once its icon has been pushed out of that cache or the server restarts, not once per result. A site found to have no usable icon is remembered as such for an hour. No third-party favicon service is involved, and the request carries only the site's origin: not the page the result was found on, and nothing from the search. A site with no icon, or one that cannot be reached, gets a generic globe.
+
 ## 2026-12-15
 
 - A citation pill in an AI answer no longer gets clipped at the right edge of the answer card. A link near the edge now reveals its full text leftward, and a link too long for the room on either side of it is truncated with an ellipsis instead of being cut off.

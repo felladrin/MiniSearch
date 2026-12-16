@@ -208,6 +208,10 @@ describe("handleTokenVerification", () => {
         points: 60,
         durationSeconds: 10,
       },
+      favicon: {
+        points: 60,
+        durationSeconds: 10,
+      },
     });
   });
 
@@ -257,6 +261,7 @@ describe("handleTokenVerification", () => {
       "rateLimited",
     ]);
     expect(Object.keys(stats.bySurface).sort()).toEqual([
+      "favicon",
       "inference",
       "other",
       "pageContent",
@@ -265,6 +270,7 @@ describe("handleTokenVerification", () => {
     ]);
     expect(Object.keys(stats.limiter).sort()).toEqual([
       "durationSeconds",
+      "favicon",
       "points",
       "thumbnail",
     ]);

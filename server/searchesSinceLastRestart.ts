@@ -1,3 +1,5 @@
+import type { PinnedResourceFailure } from "./utils/pinnedResource.ts";
+
 /** The two engine pools SearXNG is asked for, which fail independently. */
 export type SearchType = "text" | "images";
 
@@ -195,21 +197,13 @@ let thumbnailsBlocked = 0;
 
 /**
  * Why a thumbnail fetch ran and still produced no image, as a closed
- * vocabulary. The raw detail (an HTTP status, a content type, a socket
- * error name) is upstream-controlled text, and `/status` is unauthenticated,
- * so only the category is kept — the same line `EngineFailure` draws for
- * engine reasons. These are the buckets the thumbnail constants are tuned
- * against: `timeout` against `THUMBNAIL_TIMEOUT_MS`, `tooLarge` against
- * `MAX_THUMBNAIL_BYTES`, `contentType` against the raster allowlist.
+ * vocabulary. `/status` is unauthenticated, so only the category is kept, the
+ * same line `EngineFailure` draws for engine reasons. These are the buckets the
+ * thumbnail constants are tuned against: `timeout` against
+ * `THUMBNAIL_TIMEOUT_MS`, `tooLarge` against `MAX_THUMBNAIL_BYTES`,
+ * `contentType` against the raster allowlist.
  */
-export type ThumbnailFailure =
-  | "timeout"
-  | "network"
-  | "upstreamStatus"
-  | "contentType"
-  | "tooLarge"
-  | "empty"
-  | "redirect";
+export type ThumbnailFailure = PinnedResourceFailure;
 
 const thumbnailFailures: Record<ThumbnailFailure, number> = {
   timeout: 0,
@@ -277,5 +271,52 @@ export function getThumbnailStats() {
     dropped: thumbnailsDropped,
     blocked: thumbnailsBlocked,
     failedBy: { ...thumbnailFailures },
+  };
+}
+
+// `/favicon`'s counterparts of the thumbnail counters above, tuned against
+// `FAVICON_TIMEOUT_MS`, `MAX_FAVICON_BYTES` and the same raster allowlist.
+let faviconsRequested = 0;
+let faviconsDropped = 0;
+let faviconsBlocked = 0;
+
+const faviconFailures: Record<PinnedResourceFailure, number> = {
+  timeout: 0,
+  network: 0,
+  upstreamStatus: 0,
+  contentType: 0,
+  tooLarge: 0,
+  empty: 0,
+  redirect: 0,
+};
+
+export function recordFaviconRequested(): void {
+  faviconsRequested++;
+}
+
+/** Counts every request that did not serve an icon, `blocked` ones included. */
+export function recordFaviconDropped(): void {
+  faviconsDropped++;
+}
+
+export function recordFaviconBlocked(): void {
+  faviconsBlocked++;
+}
+
+/**
+ * Counts each probe that produced no icon, not each request: one request tries
+ * `/favicon.ico`, the page and up to three declared icons, and a site without
+ * `/favicon.ico` adds an `upstreamStatus` even when a declared icon is served.
+ */
+export function recordFaviconFailed(failure: PinnedResourceFailure): void {
+  faviconFailures[failure]++;
+}
+
+export function getFaviconStats() {
+  return {
+    requested: faviconsRequested,
+    dropped: faviconsDropped,
+    blocked: faviconsBlocked,
+    failedBy: { ...faviconFailures },
   };
 }

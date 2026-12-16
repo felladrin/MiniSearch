@@ -29,3 +29,19 @@ export async function getSearchTokenHash() {
 
   return newSearchTokenHash;
 }
+
+/**
+ * The hash is stable for the server's lifetime, so a page of results that
+ * needs one URL per result hashes once and every caller reuses the promise. A
+ * rejection clears the memo, so the next caller retries instead of inheriting
+ * a permanently dead promise.
+ */
+let searchTokenHashPromise: Promise<string> | null = null;
+
+export function getSearchTokenHashOnce(): Promise<string> {
+  searchTokenHashPromise ??= getSearchTokenHash().catch((error) => {
+    searchTokenHashPromise = null;
+    throw error;
+  });
+  return searchTokenHashPromise;
+}
