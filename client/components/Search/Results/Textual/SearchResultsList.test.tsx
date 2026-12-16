@@ -163,14 +163,17 @@ describe("SearchResultsList", () => {
     return screen.getAllByTestId("result-favicon");
   }
 
-  it("renders each result's site icon beside its domain", async () => {
+  it("renders each result's site icon after its domain", async () => {
     const icons = await renderAndWaitForIcons();
 
     mockResults.forEach(([title, , url], index) => {
       const image = icons[index]?.querySelector("img");
       expect(image).toHaveAttribute("src", faviconSrcFor(url) as string);
       expect(image).toHaveAttribute("alt", "");
-      expect(icons[index]?.closest("a")).toHaveAttribute("href", url);
+      const link = icons[index]?.closest("a");
+      expect(link).toHaveAttribute("href", url);
+      expect(link?.firstChild?.textContent).toBe(new URL(url).hostname);
+      expect(link?.lastChild).toBe(icons[index]);
       expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
     });
   });

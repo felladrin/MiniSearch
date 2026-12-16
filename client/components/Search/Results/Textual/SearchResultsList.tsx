@@ -150,8 +150,8 @@ export default function SearchResultsList({
                       addLogEntry("User clicked a text result");
                     }}
                   >
-                    <ResultFavicon url={url} />
                     {getHostname(url)}
+                    <ResultFavicon url={url} />
                   </UnstyledButton>
                 </Tooltip>
               </Flex>
