@@ -1,26 +1,18 @@
 import type { IncomingMessage } from "node:http";
 
-import debug from "debug";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 // jscpd:ignore-start
-// Each file writes its own vi.mock call, because vitest hoists them above the
-// imports. This one also needs the `vi.hoisted` handle above it, so there is no
-// shared body left to extract.
+// Each file writes its own vi.mock calls, because vitest hoists them above the
+// imports, and each needs its own `vi.hoisted` handle above them, so there is
+// no shared body left to extract. The pinned-request seam is the same in every
+// endpoint test that mocks one.
 const lookupMock = vi.hoisted(() => vi.fn());
 
 vi.mock("node:dns/promises", () => ({
   default: { lookup: lookupMock },
   lookup: lookupMock,
 }));
-// jscpd:ignore-end
 
 vi.mock("./handleTokenVerification", () => ({
   handleTokenVerification: vi.fn(),
@@ -47,13 +39,17 @@ vi.mock("./utils/pinnedFetch", async (importOriginal) => {
     requestPinnedToVettedAddress: pinnedRequestMock,
   };
 });
+// jscpd:ignore-end
 
 import { handleTokenVerification } from "./handleTokenVerification";
 import {
   createRequest,
   createResponse,
   expectBadHostRejected,
+  fakeIncoming,
   getRegisteredHookHandler,
+  sendThroughHook,
+  endpointTestCase,
 } from "./hookTestUtils";
 import {
   recordThumbnailBlocked,
@@ -89,10 +85,7 @@ function requestUrlFor(thumbnailUrl: string): string {
  * still share it.
  */
 async function requestPath(path: string) {
-  const response = createResponse();
-  const next = vi.fn();
-  await getRegisteredHandler()(createRequest(path), response, next);
-  return { response, next };
+  return await sendThroughHook(getRegisteredHandler(), path);
 }
 
 /**
@@ -150,23 +143,6 @@ async function expectFailureIsRetried(url: string) {
   expect(pinnedRequestMock).toHaveBeenCalledTimes(2);
 }
 
-// Shaped like the IncomingMessage the pinned request resolves with: the
-// fields the hook reads, plus the async iteration readCappedStream drives.
-function fakeIncoming(
-  bytes: Uint8Array,
-  statusCode: number,
-  headers: Record<string, string>,
-): IncomingMessage {
-  return {
-    statusCode,
-    headers,
-    destroy: vi.fn(),
-    async *[Symbol.asyncIterator]() {
-      if (bytes.byteLength > 0) yield bytes;
-    },
-  } as unknown as IncomingMessage;
-}
-
 function imageResponse(
   bytes: Uint8Array<ArrayBuffer> = new Uint8Array([1, 2, 3]),
   contentType = "image/jpeg",
@@ -175,26 +151,10 @@ function imageResponse(
 }
 
 describe("thumbnailEndpointServerHook", () => {
-  let logLines: string[];
-  let originalLog: typeof debug.log;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    pinnedRequestMock.mockReset();
-    lookupMock.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
-    vi.mocked(handleTokenVerification).mockResolvedValue({
-      shouldContinue: true,
-    });
-    logLines = [];
-    originalLog = debug.log;
-    debug.log = (...args: unknown[]) => {
-      logLines.push(args.map(String).join(" "));
-    };
-  });
-
-  afterEach(() => {
-    debug.log = originalLog;
-    vi.restoreAllMocks();
+  const logged = endpointTestCase({
+    pinnedRequest: pinnedRequestMock,
+    dnsLookup: lookupMock,
+    handleTokenVerification: vi.mocked(handleTokenVerification),
   });
 
   it("passes through requests that aren't under /thumbnail", async () => {
@@ -381,7 +341,7 @@ describe("thumbnailEndpointServerHook", () => {
     // The failure is counted by category instead; the URL is client-supplied
     // and must never reach the log.
     expect(recordThumbnailFailed).toHaveBeenCalledWith("upstreamStatus");
-    expect(logLines).toEqual([]);
+    expect(logged.lines()).toEqual([]);
   });
 
   it("answers 502 when the upstream answer is not an accepted image type", async () => {

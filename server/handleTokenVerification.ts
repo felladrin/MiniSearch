@@ -16,6 +16,7 @@ const SURFACES: [pathPrefix: string, surface: AuthorizationSurface][] = [
   ["/search", "search"],
   ["/page-content", "pageContent"],
   ["/thumbnail", "thumbnail"],
+  ["/favicon", "favicon"],
   ["/inference", "inference"],
 ];
 

@@ -15,6 +15,7 @@ import { cacheServerHook } from "./server/cacheServerHook.ts";
 import { compressionServerHook } from "./server/compressionServerHook.ts";
 import { configEndpointServerHook } from "./server/configEndpointServerHook.ts";
 import { crossOriginServerHook } from "./server/crossOriginServerHook.ts";
+import { faviconEndpointServerHook } from "./server/faviconEndpointServerHook.ts";
 import { internalApiEndpointServerHook } from "./server/internalApiEndpointServerHook.ts";
 import { pageContentEndpointServerHook } from "./server/pageContentEndpointServerHook.ts";
 import { parseCommaSeparatedList } from "./server/parseCommaSeparatedList.ts";
@@ -177,6 +178,11 @@ export default defineConfig((): UserConfig => {
         name: "configure-server-thumbnail-endpoint",
         configureServer: thumbnailEndpointServerHook,
         configurePreviewServer: thumbnailEndpointServerHook,
+      },
+      {
+        name: "configure-server-favicon-endpoint",
+        configureServer: faviconEndpointServerHook,
+        configurePreviewServer: faviconEndpointServerHook,
       },
       {
         name: "configure-server-status-endpoint",

@@ -1,20 +1,4 @@
-import { getSearchTokenHash } from "./searchTokenHash";
-
-/**
- * The search token hash is stable for the server's lifetime, so the argon2
- * work happens once per session and every thumbnail reuses the promise. A
- * rejection clears the cache so the next thumbnail retries instead of
- * inheriting a permanently dead promise.
- */
-let searchTokenPromise: Promise<string> | null = null;
-
-function getSearchToken(): Promise<string> {
-  searchTokenPromise ??= getSearchTokenHash().catch((error) => {
-    searchTokenPromise = null;
-    throw error;
-  });
-  return searchTokenPromise;
-}
+import { getSearchTokenHashOnce } from "./searchTokenHash";
 
 /**
  * An empty string means the result carried no thumbnail and there is nothing
@@ -32,7 +16,7 @@ export async function getThumbnailSrc(
 
   const endpointUrl = new URL("/thumbnail", self.location.origin);
   endpointUrl.searchParams.set("u", thumbnailUrl);
-  endpointUrl.searchParams.set("token", await getSearchToken());
+  endpointUrl.searchParams.set("token", await getSearchTokenHashOnce());
 
   return endpointUrl.toString();
 }

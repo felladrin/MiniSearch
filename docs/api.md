@@ -17,6 +17,7 @@ carry.
 | `GET`  | `/search/images`           | required | shared     | Image results from SearXNG, reranked                     |
 | `GET`  | `/page-content`            | required | shared     | Readable text from result pages, for answer grounding    |
 | `GET`  | `/thumbnail`               | required | own budget | One image-result thumbnail, fetched server-side          |
+| `GET`  | `/favicon`                 | required | own budget | A result site's icon, fetched server-side from the site  |
 | `POST` | `/inference`               | required | shared     | Streaming chat completion from the internal API          |
 | `GET`  | `/status`                  | none     | none       | Uptime, counters, and service health                     |
 | `GET`  | `/api/config`              | none     | none       | Runtime client configuration, including the search token |
@@ -102,16 +103,19 @@ front of it.
 
 ### Rate limits
 
-`server/verifyTokenAndRateLimit.ts` keeps two in-memory buckets, both keyed by
+`server/verifyTokenAndRateLimit.ts` keeps three in-memory buckets, all keyed by
 client IP:
 
 | Bucket    | Budget             | Consumed by                                                                                 |
 | --------- | ------------------ | ------------------------------------------------------------------------------------------- |
 | shared    | 10 requests / 10 s | `/search/text`, `/search/images`, `/page-content`, `/inference`, `/api/validate-access-key` |
 | thumbnail | 60 requests / 10 s | `/thumbnail`                                                                                |
+| favicon   | 60 requests / 10 s | `/favicon`                                                                                  |
 
 `/thumbnail` has its own budget because one image search fans out into up to 30
-tile loads, which would otherwise consume a user's whole search budget. The
+tile loads, which would otherwise consume a user's whole search budget.
+`/favicon` fans out the same way over the sites a page of text results comes
+from, and is cached per origin, so a repeated search spends far fewer. The
 point is consumed before token verification and before any argon2 work, so a
 flood of bogus tokens is bounded too.
 
@@ -125,7 +129,8 @@ identity.
 Every response from `/search/text`, `/search/images`, `/page-content`, `/inference`,
 `/status`, `/api/config` and `/api/validate-access-key`, errors included, carries
 `Cache-Control: no-store`, so no shared cache keeps a result, a token verdict or a
-rate-limit answer. `/thumbnail` sets its own headers, described below.
+rate-limit answer. `/thumbnail` and `/favicon` set their own headers, described
+below.
 
 ### `GET /search/text`
 
@@ -358,6 +363,59 @@ answer a request without one with 403.
 
 Error responses carry `Cache-Control: no-store`, since neither a refusal nor an
 upstream failure is a stable property of the URL.
+
+### `GET /favicon`
+
+Fetches the icon of one result's site server-side, so the browser never
+requests a search-result URL and no third-party favicon service sees which
+sites a search returned.
+
+| Name    | Required | Description                                                                                   |
+| ------- | -------- | --------------------------------------------------------------------------------------------- |
+| `u`     | yes      | The result's origin, up to 512 characters. A path, query, fragment or credentials are refused |
+| `token` | yes      | Search token hash                                                                             |
+
+`u` is an origin and nothing else: `https://example.com/wiki/Page` is answered
+`400`, so the page a result was found at never reaches the endpoint, let alone
+the site it names. Only the origin is sent to that site, in a request that
+carries no cookie, no query and nothing a search asked for.
+
+A hit responds with the icon bytes and their content type, from the same
+raster-only allowlist as `/thumbnail`, SVG refused for the same reason. The
+icon is looked for at `<origin>/favicon.ico` first; a site that serves none
+has its root document read for `<link>` tags whose `rel` has an `icon`,
+`apple-touch-icon` or `apple-touch-icon-precomposed` token, and the first three
+of them are tried in the page's order, resolved against the origin.
+`mask-icon` is skipped, since it is always an SVG. The document read is capped
+at 64 KiB and a read that ends at the cap is still scanned, since only the head
+is wanted; an icon over 200 KB is refused rather than served cut off.
+
+Icons are held in an in-process LRU keyed on the origin (200 entries, 16 MB),
+so a site is asked again only after its entry is evicted or the process
+restarts. A site that answered without an icon this endpoint may serve is held
+in the same LRU as icon-less for an hour, so it is not probed on every search.
+A site that could not be reached is not remembered. Responses carry
+`X-Content-Type-Options: nosniff`,
+`Content-Security-Policy: default-src 'none'; sandbox`, and
+`Cache-Control: private, max-age=86400`.
+
+The whole chain shares one 3 s deadline covering DNS, `/favicon.ico`, the
+document and every candidate, with at most 3 redirects per request, each
+re-validated and pinned as on `/thumbnail`.
+
+| Status | Body                                                                                | When                                                                                                                 |
+| ------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `{"error":"Missing favicon URL"}`                                                   | `u` missing                                                                                                          |
+| `400`  | `{"error":"Favicon URL too long"}`                                                  | `u` over 512 characters                                                                                              |
+| `400`  | `{"error":"Favicon URL must be an http(s) origin"}`                                 | `u` is not a parseable `http`/`https` origin: it carries a path, a query, a fragment, credentials, or another scheme |
+| `403`  | `{"error":"Refusing to fetch a favicon from a non-public or unresolvable address"}` | The origin, a redirect, or an icon the site declares is in private space or does not resolve                         |
+| `404`  | `{"error":"No favicon found for this site"}`                                        | The site answered and offers no icon this endpoint may serve, `/favicon.ico` and the declared ones included          |
+| `502`  | `{"error":"Favicon could not be fetched"}`                                          | No icon was served and the root document or a declared icon was not reached: out of time or a connection failed      |
+| `500`  | `{"error":"Internal server error"}`                                                 | Anything the hook itself threw, caught so Vite's connect stack does not see an unhandled rejection                   |
+
+Error responses carry `Cache-Control: no-store`, so the browser asks again on
+the next search, and the server answers from its LRU when it holds the origin.
+A client that gets any of these shows its generic icon for that result.
 
 ### `POST /inference`
 

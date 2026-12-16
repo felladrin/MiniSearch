@@ -63,6 +63,7 @@ The `client/modules/` directory contains core business logic organized by domain
 | `speechToText.ts`               | Dictation: microphone capture, the on-device Qwen3-ASR model's lifecycle, and engine selection between it and `SpeechRecognition` |
 | `keyboard.ts`                   | Keyboard shortcut handling                                                                                                        |
 | `pageContent.ts`                | Requests extracted result-page text used to ground answers                                                                        |
+| `faviconUrls.ts`                | Builds the `/favicon` URL for a result's origin, and nothing else of the result URL                                               |
 | `systemPrompt.ts`               | System prompt templates                                                                                                           |
 | `stringFormatters.ts`           | Text formatting utilities                                                                                                         |
 | `types.ts`                      | Shared TypeScript type definitions                                                                                                |
@@ -106,6 +107,10 @@ More modules in `client/modules/`:
 
 - `server/searchEndpointServerHook.ts` - `/search/text` and `/search/images` endpoints
 - `server/thumbnailEndpointServerHook.ts` - `/thumbnail` endpoint: one search-result thumbnail at a time, token-gated, with an in-process LRU in front of the upstream host
+- `server/faviconEndpointServerHook.ts` - `/favicon` endpoint: a result site's icon, token-gated, taking an origin rather than a result URL
+- `server/faviconService.ts` - Finds that icon at `/favicon.ico` or in the site's declared `<link rel="icon">` tags, and caches it per origin
+- `server/utils/pinnedResource.ts` - The vetted, pinned, capped fetch `/thumbnail` and `/favicon` share, redirects and all
+- `server/utils/lruCache.ts` - The bounded entry-and-byte cache both of them hold fetched bytes in
 - `server/pageContentEndpointServerHook.ts` - `/page-content` endpoint
 - `server/internalApiEndpointServerHook.ts` - `/inference` proxy to self-hosted API
 - `server/internalApiConfig.ts` - Reads and validates every Internal API environment variable; the `/inference`, `/api/config` and `/status` hooks all go through it

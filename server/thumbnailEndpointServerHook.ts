@@ -1,5 +1,3 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-
 import type { PreviewServer, ViteDevServer } from "vite";
 
 import { handleTokenVerification } from "./handleTokenVerification.ts";
@@ -8,16 +6,16 @@ import {
   recordThumbnailDropped,
   recordThumbnailFailed,
   recordThumbnailRequested,
-  type ThumbnailFailure,
 } from "./searchesSinceLastRestart.ts";
 import {
-  readCappedStream,
-  requestPinnedToVettedAddress,
-} from "./utils/pinnedFetch.ts";
+  sendFetchedResource,
+  sendUncacheableJsonError,
+} from "./utils/httpResponse.ts";
+import { createLruCache } from "./utils/lruCache.ts";
 import {
-  resolvePublicUrlAndAddress,
-  resolveWithinDeadline,
-} from "./utils/publicUrl.ts";
+  RASTER_IMAGE_CONTENT_TYPES,
+  fetchPinnedResource,
+} from "./utils/pinnedResource.ts";
 import { parseRequestUrl } from "./utils/requestUrl.ts";
 import { safeEndResponse } from "./utils/streamUtils.ts";
 import { thumbnailRateLimiter } from "./verifyTokenAndRateLimit.ts";
@@ -40,12 +38,14 @@ import { thumbnailRateLimiter } from "./verifyTokenAndRateLimit.ts";
  * - URL length: `MAX_THUMBNAIL_URL_LENGTH` (2048), refused before any
  *   work is done.
  * - Schemes: http/https only, in `resolvePublicUrlAndAddress`.
- * - Redirects: followed by hand below, every hop re-validated under one
- *   shared deadline.
- * - Content-Type: raster-only allowlist below; SVG is deliberately
+ * - Redirects: followed by hand in `fetchPinnedResource`
+ *   (`server/utils/pinnedFetch.ts`), every hop re-validated under one shared
+ *   deadline.
+ * - Content-Type: `RASTER_IMAGE_CONTENT_TYPES`, raster only; SVG is deliberately
  *   excluded because served same-origin it is a script-carrying document.
- * - Response size: `MAX_THUMBNAIL_BYTES` via `readCappedStream`; a body
- *   over the cap is refused, never served or cached cut off.
+ * - Response size: `MAX_THUMBNAIL_BYTES`, read through `readCappedStream`
+ *   inside `fetchPinnedResource`; a body over the cap is refused, never
+ *   served or cached cut off.
  * - Timeout: `THUMBNAIL_TIMEOUT_MS`, shared across DNS and every hop.
  * - Rate limiting: per client IP via `thumbnailRateLimiter`, a dedicated
  *   60-per-10s budget so a grid of tiles cannot exhaust the search
@@ -77,22 +77,6 @@ const MAX_THUMBNAIL_BYTES = 500_000;
 const MAX_THUMBNAIL_URL_LENGTH = 2048;
 
 /**
- * Raster types only, by name: the response is served same-origin, and an SVG
- * loaded by direct navigation is a document whose scripts would run on this
- * origin.
- */
-const ACCEPTED_CONTENT_TYPES = [
-  "image/avif",
-  "image/bmp",
-  "image/gif",
-  "image/jpeg",
-  "image/png",
-  "image/vnd.microsoft.icon",
-  "image/webp",
-  "image/x-icon",
-];
-
-/**
  * In-process LRU in front of the upstream hosts: re-running a search,
  * restoring history and the browser's own cache all miss at the same time
  * after a restart, and a thumbnail host should not be asked for the same
@@ -106,8 +90,11 @@ interface CachedThumbnail {
   contentType: string;
 }
 
-const thumbnailCache = new Map<string, CachedThumbnail>();
-let thumbnailCacheBytes = 0;
+const thumbnailCache = createLruCache<CachedThumbnail>({
+  maxEntries: MAX_CACHE_ENTRIES,
+  maxBytes: MAX_CACHE_BYTES,
+  sizeOf: (entry) => entry.bytes.byteLength,
+});
 
 export function getThumbnailCacheLimits(): {
   entries: number;
@@ -116,185 +103,12 @@ export function getThumbnailCacheLimits(): {
   return { entries: MAX_CACHE_ENTRIES, bytes: MAX_CACHE_BYTES };
 }
 
-function getCachedThumbnail(key: string): CachedThumbnail | undefined {
-  const entry = thumbnailCache.get(key);
-  if (!entry) return undefined;
-  // A Map iterates in insertion order, so re-inserting the key moves it to
-  // the end, away from the eviction side.
-  thumbnailCache.delete(key);
-  thumbnailCache.set(key, entry);
-  return entry;
-}
-
-function setCachedThumbnail(key: string, entry: CachedThumbnail): void {
-  const previous = thumbnailCache.get(key);
-  if (previous) thumbnailCacheBytes -= previous.bytes.byteLength;
-  thumbnailCache.set(key, entry);
-  thumbnailCacheBytes += entry.bytes.byteLength;
-
-  while (
-    thumbnailCache.size > MAX_CACHE_ENTRIES ||
-    thumbnailCacheBytes > MAX_CACHE_BYTES
-  ) {
-    const oldestKey = thumbnailCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    const evicted = thumbnailCache.get(oldestKey);
-    thumbnailCache.delete(oldestKey);
-    if (evicted) thumbnailCacheBytes -= evicted.bytes.byteLength;
-  }
-}
-
 /**
  * Drops the in-process cache. The cache is module state, so tests that care
  * about exact entry counts need a clean slate.
  */
 export function resetThumbnailCache(): void {
   thumbnailCache.clear();
-  thumbnailCacheBytes = 0;
-}
-
-type ThumbnailOutcome =
-  | { kind: "image"; bytes: Uint8Array; contentType: string }
-  | { kind: "blocked" }
-  | { kind: "failed"; failure: ThumbnailFailure };
-
-function isRedirect(status: number): boolean {
-  return status >= 300 && status < 400 && status !== 304;
-}
-
-/**
- * Follows redirects by hand so that every hop is validated and pinned, the
- * way `pageContentService` follows them: `redirect: "follow"` would let a
- * public host bounce the server into a private address. The chain shares one
- * deadline, so a redirector cannot buy extra time per hop.
- *
- * Each hop connects to the address `resolvePublicUrlAndAddress` vetted, via
- * `requestPinnedToVettedAddress`, so the address checked is the address
- * reached: a second, private DNS answer has no path to the socket.
- *
- * The URL is client-supplied (it arrives as a query parameter), so on failure
- * nothing is logged, matching `/page-content`; the failure is counted by
- * category instead, which is what `/status` publishes.
- */
-async function fetchThumbnail(rawUrl: string): Promise<ThumbnailOutcome> {
-  let target = rawUrl;
-  const deadline = AbortSignal.timeout(THUMBNAIL_TIMEOUT_MS);
-
-  for (let hop = 0; hop <= MAX_THUMBNAIL_REDIRECTS; hop++) {
-    let url: URL;
-    let address: string;
-    try {
-      ({ url, address } = await resolveWithinDeadline(
-        deadline,
-        resolvePublicUrlAndAddress(target),
-      ));
-    } catch (error) {
-      if (error instanceof Error && error.name === "TimeoutError") {
-        return { kind: "failed", failure: "timeout" };
-      }
-      return { kind: "blocked" };
-    }
-
-    let response: IncomingMessage;
-    try {
-      response = await requestPinnedToVettedAddress(url, address, {
-        signal: deadline,
-      });
-    } catch {
-      // Once the shared deadline has fired, whatever the socket called it,
-      // the tile was lost to the timeout the constant is there to tune.
-      return {
-        kind: "failed",
-        failure: deadline.aborted ? "timeout" : "network",
-      };
-    }
-
-    const location = response.headers.location;
-    if (isRedirect(response.statusCode ?? 0) && location) {
-      // Tear the socket down rather than drain a body nobody asked for.
-      response.destroy();
-      try {
-        target = new URL(location, url).toString();
-      } catch {
-        return { kind: "failed", failure: "redirect" };
-      }
-      continue;
-    }
-
-    const status = response.statusCode ?? 0;
-    if (status < 200 || status >= 300) {
-      response.destroy();
-      return { kind: "failed", failure: "upstreamStatus" };
-    }
-
-    const normalizedType = (response.headers["content-type"] ?? "")
-      .split(";")[0]
-      .trim()
-      .toLowerCase();
-    if (!ACCEPTED_CONTENT_TYPES.includes(normalizedType)) {
-      response.destroy();
-      return { kind: "failed", failure: "contentType" };
-    }
-
-    let bytes: Uint8Array;
-    let truncated: boolean;
-    try {
-      ({ bytes, truncated } = await readCappedStream(
-        response,
-        MAX_THUMBNAIL_BYTES,
-      ));
-    } catch {
-      return {
-        kind: "failed",
-        failure: deadline.aborted ? "timeout" : "network",
-      };
-    }
-
-    // An image cut at the cap is a damaged image: a baseline JPEG loses
-    // everything below the cut, other formats may not decode at all. Served,
-    // it would also sit in the LRU and the browser cache for an hour.
-    if (truncated) {
-      return { kind: "failed", failure: "tooLarge" };
-    }
-
-    if (bytes.byteLength === 0) {
-      return { kind: "failed", failure: "empty" };
-    }
-
-    return { kind: "image", bytes, contentType: normalizedType };
-  }
-
-  return { kind: "failed", failure: "redirect" };
-}
-
-function serveThumbnail(
-  response: ServerResponse,
-  entry: CachedThumbnail,
-): void {
-  response.statusCode = 200;
-  response.setHeader("Content-Type", entry.contentType);
-  // Defense in depth on top of the raster allowlist: even if a type ever
-  // slips through, the browser must not interpret it as anything else.
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("Content-Security-Policy", "default-src 'none'; sandbox");
-  // Private: the endpoint is token-gated and one browser must not hand
-  // another user's fetched tiles to it. (The in-process LRU is shared across
-  // sessions, but it only serves bytes the upstream already published.)
-  response.setHeader("Cache-Control", "private, max-age=3600");
-  response.end(Buffer.from(entry.bytes));
-}
-
-function serveError(
-  response: ServerResponse,
-  statusCode: number,
-  error: string,
-): void {
-  response.statusCode = statusCode;
-  response.setHeader("Content-Type", "application/json");
-  // A refusal or an upstream failure is not a stable property of the URL, so
-  // the browser must not hold on to it.
-  response.setHeader("Cache-Control", "no-store");
-  response.end(JSON.stringify({ error }));
 }
 
 /**
@@ -317,7 +131,7 @@ export function thumbnailEndpointServerHook<
     try {
       const url = parseRequestUrl(request);
       if (!url) {
-        serveError(response, 400, "Malformed request");
+        sendUncacheableJsonError(response, 400, "Malformed request");
         return;
       }
 
@@ -332,24 +146,29 @@ export function thumbnailEndpointServerHook<
 
       const rawTarget = url.searchParams.get("u");
       if (!rawTarget) {
-        serveError(response, 400, "Missing thumbnail URL");
+        sendUncacheableJsonError(response, 400, "Missing thumbnail URL");
         return;
       }
 
       if (rawTarget.length > MAX_THUMBNAIL_URL_LENGTH) {
-        serveError(response, 400, "Thumbnail URL too long");
+        sendUncacheableJsonError(response, 400, "Thumbnail URL too long");
         return;
       }
 
       recordThumbnailRequested();
 
-      const cached = getCachedThumbnail(rawTarget);
+      const cached = thumbnailCache.get(rawTarget);
       if (cached) {
-        serveThumbnail(response, cached);
+        sendFetchedResource(response, cached, "private, max-age=3600");
         return;
       }
 
-      const outcome = await fetchThumbnail(rawTarget);
+      const outcome = await fetchPinnedResource(rawTarget, {
+        timeoutMs: THUMBNAIL_TIMEOUT_MS,
+        maxRedirects: MAX_THUMBNAIL_REDIRECTS,
+        maxBytes: MAX_THUMBNAIL_BYTES,
+        contentTypes: RASTER_IMAGE_CONTENT_TYPES,
+      });
 
       if (outcome.kind === "blocked") {
         recordThumbnailBlocked();
@@ -358,7 +177,7 @@ export function thumbnailEndpointServerHook<
         recordThumbnailDropped();
         // Covers both refusals resolvePublicUrlAndAddress reports the same
         // way: a host in private space and a host that does not resolve.
-        serveError(
+        sendUncacheableJsonError(
           response,
           403,
           "Refusing to fetch a thumbnail from a non-public or unresolvable address",
@@ -369,7 +188,11 @@ export function thumbnailEndpointServerHook<
       if (outcome.kind === "failed") {
         recordThumbnailDropped();
         recordThumbnailFailed(outcome.failure);
-        serveError(response, 502, "Thumbnail could not be fetched");
+        sendUncacheableJsonError(
+          response,
+          502,
+          "Thumbnail could not be fetched",
+        );
         return;
       }
 
@@ -379,8 +202,8 @@ export function thumbnailEndpointServerHook<
         bytes: outcome.bytes,
         contentType: outcome.contentType,
       };
-      setCachedThumbnail(rawTarget, entry);
-      serveThumbnail(response, entry);
+      thumbnailCache.set(rawTarget, entry);
+      sendFetchedResource(response, entry, "private, max-age=3600");
     } catch {
       // Vite's connect stack does not await async middleware, so a throw here
       // would be an unhandled rejection that takes the process down.

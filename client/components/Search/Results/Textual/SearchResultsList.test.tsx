@@ -1,14 +1,44 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen, waitFor } from "@testing-library/react";
-import { afterEach } from "vite-plus/test";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
+import { getFaviconSrc } from "@/modules/faviconUrls";
 import type { TextSearchResult } from "@/modules/types";
 
 import { setReducedMotionPreference } from "../testUtils";
 import SearchResultsList from "./SearchResultsList";
 
+vi.mock("@/modules/faviconUrls", () => ({
+  getFaviconSrc: vi.fn(),
+}));
+
+/** Mirrors the real module's contract: one /favicon URL per origin. */
+function faviconSrcFor(pageUrl: string): string | null {
+  try {
+    const url = new URL("/favicon", "http://localhost:3000");
+    url.searchParams.set("u", new URL(pageUrl).origin);
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+beforeEach(() => {
+  vi.mocked(getFaviconSrc).mockImplementation(async (pageUrl) =>
+    faviconSrcFor(pageUrl),
+  );
+});
+
 afterEach(() => {
   setReducedMotionPreference(false);
+  vi.clearAllMocks();
 });
 
 describe("SearchResultsList", () => {
@@ -113,6 +143,83 @@ describe("SearchResultsList", () => {
       },
       { timeout: 2000 },
     );
+  });
+
+  /** Renders the list and waits for every result's icon box to be there. */
+  async function renderAndWaitForIcons() {
+    render(
+      <MantineProvider>
+        <SearchResultsList searchResults={mockResults} />
+      </MantineProvider>,
+    );
+
+    // The results stagger in, so the last icon lands after the first.
+    await waitFor(() => {
+      expect(screen.getAllByTestId("result-favicon")).toHaveLength(
+        mockResults.length,
+      );
+    });
+
+    return screen.getAllByTestId("result-favicon");
+  }
+
+  it("renders each result's site icon after its domain", async () => {
+    const icons = await renderAndWaitForIcons();
+
+    mockResults.forEach(([title, , url], index) => {
+      const image = icons[index]?.querySelector("img");
+      expect(image).toHaveAttribute("src", faviconSrcFor(url) as string);
+      expect(image).toHaveAttribute("alt", "");
+      const link = icons[index]?.closest("a");
+      expect(link).toHaveAttribute("href", url);
+      expect(link?.firstChild?.textContent).toBe(new URL(url).hostname);
+      expect(link?.lastChild).toBe(icons[index]);
+      expect(screen.getByRole("link", { name: title })).toBeInTheDocument();
+    });
+  });
+
+  it("shows the generic icon for a site the endpoint has no icon for", async () => {
+    vi.mocked(getFaviconSrc).mockResolvedValue(null);
+
+    const icons = await renderAndWaitForIcons();
+
+    icons.forEach((icon) => {
+      expect(icon.querySelector("img")).toBeNull();
+      expect(icon.querySelector("svg")).not.toBeNull();
+    });
+  });
+
+  it("shows an icon without waiting for the other results' icons", async () => {
+    vi.mocked(getFaviconSrc).mockImplementation(async (pageUrl) =>
+      pageUrl === mockResults[0][2]
+        ? new Promise<string | null>(() => {})
+        : faviconSrcFor(pageUrl),
+    );
+
+    const icons = await renderAndWaitForIcons();
+
+    await waitFor(() => {
+      expect(icons[1]?.querySelector("img")).not.toBeNull();
+    });
+    expect(icons[0]?.querySelector("img")).toBeNull();
+  });
+
+  it("shows the generic icon when the site's icon fails to load", async () => {
+    render(
+      <MantineProvider>
+        <SearchResultsList searchResults={mockResults} />
+      </MantineProvider>,
+    );
+
+    const [icon] = await screen.findAllByTestId("result-favicon");
+    expect(icon?.querySelector("img")).not.toBeNull();
+
+    fireEvent.error(icon?.querySelector("img") as HTMLImageElement);
+
+    await waitFor(() => {
+      expect(icon?.querySelector("img")).toBeNull();
+      expect(icon?.querySelector("svg")).not.toBeNull();
+    });
   });
 
   it("renders empty list when no results", () => {

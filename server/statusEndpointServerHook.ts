@@ -12,6 +12,7 @@ import { getRerankerStatus } from "./rerankerService.ts";
 import { getRerankingStats } from "./rerankingSinceLastRestart.ts";
 import {
   getDegradedSearchTypes,
+  getFaviconStats,
   getGraphicalSearchesSinceLastRestart,
   getOfficialLaneStats,
   getSearchesFailedOnFallback,
@@ -125,6 +126,7 @@ export function statusEndpointServerHook<
       },
       reranker: getRerankingStats(),
       thumbnails: getThumbnailStats(),
+      favicons: getFaviconStats(),
       build: {
         timestamp: new Date(
           server.config.define?.VITE_BUILD_DATE_TIME || "",

@@ -19,6 +19,8 @@ import {
   getRejectedTokenCount,
 } from "./rejectedTokens.ts";
 import {
+  FAVICON_RATE_LIMIT_DURATION_SECONDS,
+  FAVICON_RATE_LIMIT_POINTS,
   RATE_LIMIT_DURATION_SECONDS,
   RATE_LIMIT_POINTS,
   type RejectionReason,
@@ -34,6 +36,7 @@ export type AuthorizationSurface =
   | "search"
   | "pageContent"
   | "thumbnail"
+  | "favicon"
   | "inference"
   | "other";
 
@@ -124,6 +127,7 @@ const bySurface: Record<AuthorizationSurface, SurfaceCounts> = {
   search: { authorized: 0, rejected: 0 },
   pageContent: { authorized: 0, rejected: 0 },
   thumbnail: { authorized: 0, rejected: 0 },
+  favicon: { authorized: 0, rejected: 0 },
   inference: { authorized: 0, rejected: 0 },
   other: { authorized: 0, rejected: 0 },
 };
@@ -229,6 +233,10 @@ export function getAuthorizationStats() {
       thumbnail: {
         points: THUMBNAIL_RATE_LIMIT_POINTS,
         durationSeconds: THUMBNAIL_RATE_LIMIT_DURATION_SECONDS,
+      },
+      favicon: {
+        points: FAVICON_RATE_LIMIT_POINTS,
+        durationSeconds: FAVICON_RATE_LIMIT_DURATION_SECONDS,
       },
     },
   };

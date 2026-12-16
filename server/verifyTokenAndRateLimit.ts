@@ -42,6 +42,19 @@ export const thumbnailRateLimiter = new RateLimiterMemory({
   duration: THUMBNAIL_RATE_LIMIT_DURATION_SECONDS,
 });
 
+/**
+ * A page of text results shows an icon per site, so `/favicon` fans out the
+ * same way a grid does and gets the same shape of budget. Favicons are cached
+ * per origin, so a repeated search spends far fewer than 30.
+ */
+export const FAVICON_RATE_LIMIT_POINTS = 60;
+export const FAVICON_RATE_LIMIT_DURATION_SECONDS = 10;
+
+export const faviconRateLimiter = new RateLimiterMemory({
+  points: FAVICON_RATE_LIMIT_POINTS,
+  duration: FAVICON_RATE_LIMIT_DURATION_SECONDS,
+});
+
 export type RejectionReason = "rateLimited" | "missingToken" | "invalidToken";
 
 /**

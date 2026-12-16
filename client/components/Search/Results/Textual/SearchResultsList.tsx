@@ -2,6 +2,7 @@ import {
   Box,
   em,
   Flex,
+  rem,
   Stack,
   Text,
   Tooltip,
@@ -9,11 +10,66 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import { useMediaQuery, useReducedMotion } from "@mantine/hooks";
+import { IconGlobe } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 
+import { getFaviconSrc } from "@/modules/faviconUrls";
 import { addLogEntry } from "@/modules/logEntries";
 import { getHostname } from "@/modules/stringFormatters";
 import type { TextSearchResult } from "@/modules/types";
+
+const FAVICON_SIZE = rem(16);
+
+/**
+ * Decorative, because the domain is right beside it. The box holds its size
+ * while the icon loads, so the domain does not shift when it arrives.
+ */
+function ResultFavicon({ url }: { url: string }) {
+  const [src, setSrc] = useState<string | null>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getFaviconSrc(url).then(
+      (resolved) => {
+        if (!cancelled) setSrc(resolved);
+      },
+      () => {
+        if (!cancelled) setSrc(null);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+
+  return (
+    <Box
+      aria-hidden
+      component="span"
+      data-testid="result-favicon"
+      h={FAVICON_SIZE}
+      w={FAVICON_SIZE}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+      }}
+    >
+      {src && !failed ? (
+        <img
+          alt=""
+          height={16}
+          onError={() => setFailed(true)}
+          src={src}
+          width={16}
+        />
+      ) : null}
+      {src === null || failed ? <IconGlobe size={FAVICON_SIZE} /> : null}
+    </Box>
+  );
+}
 
 export default function SearchResultsList({
   searchResults,
@@ -85,11 +141,17 @@ export default function SearchResultsList({
                     target="_blank"
                     rel="noopener noreferrer"
                     fs="italic"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: rem(6),
+                    }}
                     onClick={() => {
                       addLogEntry("User clicked a text result");
                     }}
                   >
                     {getHostname(url)}
+                    <ResultFavicon url={url} />
                   </UnstyledButton>
                 </Tooltip>
               </Flex>

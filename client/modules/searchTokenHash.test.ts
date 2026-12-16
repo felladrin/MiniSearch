@@ -85,3 +85,44 @@ describe("getSearchTokenHash", () => {
     expect(mockUpdateLastSearchTokenHash).toHaveBeenCalledWith(hash);
   });
 });
+
+describe("getSearchTokenHashOnce", () => {
+  // The memo is module state, so each case below runs against a fresh module
+  // rather than against whatever an earlier case filled.
+  async function freshModule() {
+    vi.resetModules();
+    // Resetting the modules also resets the argon2 worker factory the file
+    // installed above, and jsdom has no workers to fall back on.
+    const { setArgon2WorkerFactory } = await import("./argon2");
+    setArgon2WorkerFactory(() => createFakeArgon2Worker() as unknown as Worker);
+    return await import("./searchTokenHash");
+  }
+
+  it("hashes once for a page of callers that ask at the same time", async () => {
+    const { getSearchTokenHashOnce } = await freshModule();
+    mockGetLastSearchTokenHash.mockReturnValue("");
+
+    await Promise.all([
+      getSearchTokenHashOnce(),
+      getSearchTokenHashOnce(),
+      getSearchTokenHashOnce(),
+    ]);
+
+    expect(mockGetLastSearchTokenHash).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries after a rejection instead of caching the failure", async () => {
+    const { getSearchTokenHashOnce } = await freshModule();
+    const failing = getSearchTokenHashOnce();
+
+    // The memo is only as good as the hash behind it: a worker that failed
+    // once must not hand the same dead promise to every later caller.
+    mockGetLastSearchTokenHash.mockImplementation(() => {
+      throw new Error("argon2 worker down");
+    });
+    await expect(failing).rejects.toThrow();
+
+    mockGetLastSearchTokenHash.mockReturnValue("");
+    await expect(getSearchTokenHashOnce()).resolves.toBeTruthy();
+  });
+});
