@@ -14,18 +14,15 @@ const mockReadFileSync = vi.fn();
 const mockWriteFileSync = vi.fn();
 const mockChmodSync = vi.fn();
 
-vi.mock("node:fs", () => ({
-  default: {
+vi.mock("node:fs", () => {
+  const fs = {
     existsSync: (...args: unknown[]) => mockExistsSync(...args),
     readFileSync: (...args: unknown[]) => mockReadFileSync(...args),
     writeFileSync: (...args: unknown[]) => mockWriteFileSync(...args),
     chmodSync: (...args: unknown[]) => mockChmodSync(...args),
-  },
-  existsSync: (...args: unknown[]) => mockExistsSync(...args),
-  readFileSync: (...args: unknown[]) => mockReadFileSync(...args),
-  writeFileSync: (...args: unknown[]) => mockWriteFileSync(...args),
-  chmodSync: (...args: unknown[]) => mockChmodSync(...args),
-}));
+  };
+  return { default: fs, ...fs };
+});
 
 vi.mock("temp-dir", () => ({ default: "/tmp" }));
 
