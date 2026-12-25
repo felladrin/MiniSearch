@@ -37,7 +37,7 @@
     "@ai-sdk/openai-compatible": "^3.0.0",
     "@diffusionstudio/vits-web": "^1.0.3",
     "@huggingface/hub": "^2.0.0",
-    "@huggingface/tokenizers": "0.2.0",
+    "@huggingface/tokenizers": "0.3.0",
     "@leeoniya/ufuzzy": "^1.0.19",
     "@mantine/carousel": "^9.0.0",
     "@mantine/code-highlight": "^9.0.0",
