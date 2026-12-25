@@ -4,6 +4,7 @@ Notable changes, grouped by date, most recent first.
 
 ## 2026-12-25
 
+- With AI Horde, the answer card now shows its text skeleton while the queued request waits for the first token. The card still enters "Generating AI Response..." immediately, so Stop remains available; the skeleton is replaced when text arrives.
 - AI Horde requests with the anonymous key now ask for a larger answer and let the service lower the request to its available free allowance. This reduces avoidable cutoffs without requiring kudos or another generation; authenticated requests keep their existing policy.
 
 ## 2026-12-16
