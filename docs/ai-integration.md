@@ -172,6 +172,7 @@ Uses aihorde.net, a distributed volunteer GPU network.
 
 **Limitations:**
 
+- Anonymous requests ask for 1024 output tokens and allow Horde to lower them to the available free allowance. A smaller allowance or worker limit can still produce a truncated answer.
 - Variable latency (depends on worker availability)
 - Quality varies by worker
 - May queue during high demand

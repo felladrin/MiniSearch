@@ -125,6 +125,34 @@ describe("textGenerationWithHorde", () => {
       expect(JSON.parse(startInit.body).models).toEqual(["chosen-model"]);
     });
 
+    it.each([
+      { name: "anonymous", apiKey: "", allowDowngrade: true },
+      { name: "authenticated", apiKey: "test-key", allowDowngrade: undefined },
+    ])(
+      "sets the output budget and downgrade policy for $name requests",
+      async ({ apiKey, allowDowngrade }) => {
+        mockSettings({ hordeApiKey: apiKey, hordeModel: "chosen-model" });
+        const generateTextWithHorde = await loadHordeGenerator();
+
+        mockFetch
+          .mockResolvedValueOnce(jsonResponse({ id: "gen-budget" }))
+          .mockResolvedValueOnce(
+            jsonResponse({
+              done: true,
+              is_possible: true,
+              generations: [{ text: "Hello world" }],
+            }),
+          );
+
+        await generateTextWithHorde();
+
+        const [, init] = mockFetch.mock.calls[0];
+        const body = JSON.parse(init.body);
+        expect(body.params.max_length).toBe(1024);
+        expect(body.allow_downgrade).toBe(allowDowngrade);
+      },
+    );
+
     it("publishes no speed, since the horde sends the whole text at once", async () => {
       const generateTextWithHorde = await loadHordeGenerator();
 
