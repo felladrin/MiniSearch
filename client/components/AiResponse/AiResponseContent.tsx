@@ -30,6 +30,7 @@ import { speak } from "@/modules/textToSpeech";
 
 import CopyIconButton from "./CopyIconButton";
 import FormattedMarkdown from "./FormattedMarkdown";
+import { ResponseSkeleton } from "./PreparingContent";
 
 export default function AiResponseContent({
   textGenerationState,
@@ -155,9 +156,15 @@ export default function AiResponseContent({
       <Card.Section withBorder>
         <ConditionalScrollArea>
           <Box aria-live="polite" aria-busy={isGenerating}>
-            <FormattedMarkdown isGenerating={isGenerating}>
-              {response}
-            </FormattedMarkdown>
+            {isGenerating && response.length === 0 ? (
+              <Box p="lg">
+                <ResponseSkeleton />
+              </Box>
+            ) : (
+              <FormattedMarkdown isGenerating={isGenerating}>
+                {response}
+              </FormattedMarkdown>
+            )}
           </Box>
         </ConditionalScrollArea>
         {generationRate && textGenerationState !== "generating" && (

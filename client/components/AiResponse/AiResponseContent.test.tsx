@@ -97,6 +97,14 @@ describe("AiResponseContent", () => {
     expect(liveRegion).toHaveAttribute("aria-busy", "true");
   });
 
+  it("shows a skeleton while an empty response is generating", () => {
+    const { container } = renderContent("generating", "");
+
+    expect(container.querySelectorAll(".mantine-Skeleton-root")).toHaveLength(
+      4,
+    );
+  });
+
   it("clears the busy flag once generation is no longer in progress", () => {
     renderContent("completed");
 
