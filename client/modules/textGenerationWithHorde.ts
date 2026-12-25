@@ -157,8 +157,7 @@ function getEffectiveHordeApiKey(
 async function startGeneration(messages: ChatMessage[], models?: string[]) {
   const settings = getSettings();
   const aiHordeApiKey = getEffectiveHordeApiKey(settings);
-  const aiHordeMaxResponseLengthInTokens =
-    aiHordeApiKey === aiHordeDefaultApiKey ? 512 : 1024;
+  const isAnonymous = aiHordeApiKey === aiHordeDefaultApiKey;
   const response = await fetch(buildHordeUrl("/generate/text/async"), {
     method: "POST",
     headers: {
@@ -170,7 +169,7 @@ async function startGeneration(messages: ChatMessage[], models?: string[]) {
       prompt: formatPrompt(messages),
       params: {
         max_context_length: defaultContextSize,
-        max_length: aiHordeMaxResponseLengthInTokens,
+        max_length: 1024,
         singleline: false,
         temperature: 0.35,
         top_p: 1.0,
@@ -180,6 +179,9 @@ async function startGeneration(messages: ChatMessage[], models?: string[]) {
         stop_sequence: [userMarker, assistantMarker],
         validated_backends: false,
       },
+      // The anonymous allowance varies. Ask for more and let Horde downgrade
+      // instead of rejecting the request.
+      allow_downgrade: isAnonymous || undefined,
       models,
     }),
   });

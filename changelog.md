@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-25
+
+- AI Horde requests with the anonymous key now ask for a larger answer and let the service lower the request to its available free allowance. This reduces avoidable cutoffs without requiring kudos or another generation; authenticated requests keep their existing policy.
+
 ## 2026-12-16
 
 - Text search results now show each site's favicon next to its domain. This instance's server fetches the icon from the site itself, first at `/favicon.ico` and then from the icons its page declares, and keeps what it finds in a bounded in-memory cache, so a site is asked again only once its icon has been pushed out of that cache or the server restarts, not once per result. A site found to have no usable icon is remembered as such for an hour. No third-party favicon service is involved, and the request carries only the site's origin: not the page the result was found on, and nothing from the search. A site with no icon, or one that cannot be reached, gets a generic globe.
