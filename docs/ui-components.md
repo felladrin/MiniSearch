@@ -110,7 +110,7 @@ App
     │   ├── clear button (floats inside the query field, left of the microphone)
     │   ├── DictationButton (floats inside the query field, at its right end)
     │   └── SearchSettingsMenu (popover opened from the button row)
-    │       └── results limit, time range, language, text and image switches
+    │       └── AI Response, Text results and Image results switches, then results limit, time range, language
     ├── MenuButton (popover opened from the button row)
     │   └── MenuDrawers (lazy-loaded, one per menu item)
     │       ├── AISettingsForm
@@ -229,11 +229,16 @@ hides it. `Popover` rather than `Collapse` because the panel must not shove the
 answer down while it is being read, and rather than `Menu` because its rows
 hold controls, not menu items.
 
-It holds the settings a search reads: the results limit, the time range, the
-language, and the text and image switches. They are the ones the menu's Search
-Settings section held, kept to their labels, because the panel is a quick stop
-over the results and not a place to read. Each is built with
-`useSettingsForm`, so a change writes only the key that changed.
+It holds the settings a search reads: the AI Response, Text results and
+Image results switches, then the results limit, the time range and the
+language. The switches come first, so they are quicker to reach; the selects
+follow. The three selects and the Text results and Image results switches are
+the five the menu's Search Settings section held, and each is built with
+`useSettingsForm`, so a change writes only the key that changed. The AI
+Response switch is the one the AI settings also show: it reads and writes
+`settingsPubSub` directly, so it always shows the state the AI settings form
+holds. All six are kept to their labels, because the panel is a quick stop over
+the results and not a place to read.
 
 ### DropdownPanel (`client/components/DropdownPanel.tsx`)
 

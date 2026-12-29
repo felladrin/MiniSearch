@@ -25,6 +25,14 @@ function toggle(name: RegExp) {
   fireEvent.click(screen.getByRole("switch", { name }));
 }
 
+/** The search settings panel's control labels, in the order it lists them. */
+function panelControlLabels() {
+  return Array.from(
+    screen.getByRole("dialog").querySelectorAll("label"),
+    (label) => (label.textContent ?? "").trim(),
+  );
+}
+
 /** Opens the time-range select and picks the option with this label. */
 function pickTimeRange(label: string) {
   const select = screen.getByRole("combobox", { name: /time range/i });
@@ -57,6 +65,25 @@ function pickLanguage(search: string, label: string) {
 describe("the settings forms", () => {
   beforeEach(() => {
     updateSettings(defaultSettings);
+  });
+
+  it("lists the toggles before the selects", () => {
+    render(
+      <MantineProvider env="test">
+        <SearchSettingsMenu />
+      </MantineProvider>,
+    );
+
+    openSearchSettings();
+
+    expect(panelControlLabels()).toEqual([
+      "AI Response",
+      "Text results",
+      "Image results",
+      "Results limit",
+      "Time range",
+      "Language",
+    ]);
   });
 
   it("keep a change made in one section when another section changes", () => {

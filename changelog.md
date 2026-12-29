@@ -2,6 +2,10 @@
 
 Notable changes, grouped by date, most recent first.
 
+## 2026-12-29
+
+- The search parameters panel now lists the AI Response, Text results and Image results switches first, above the results limit, time range and language, so they are the first thing you reach.
+
 ## 2026-12-25
 
 - With AI Horde, the answer card now shows its text skeleton while the queued request waits for the first token. The card still enters "Generating AI Response..." immediately, so Stop remains available; the skeleton is replaced when text arrives.

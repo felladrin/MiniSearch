@@ -25,10 +25,12 @@ const resultsLimitOptions = [5, 10, 15, 20, 25, 30];
 
 /**
  * The search settings panel: everything about a search that is worth changing
- * right before pressing Search, in the order it is read. The controls are the
- * same settings the search settings used to hold in the menu, kept to their
- * label, because the panel is a quick stop over the results and not a place to
- * read.
+ * right before pressing Search. The switches come first, so they are quicker
+ * to reach; the selects follow. The selects and the Text results and Image
+ * results switches are the five the menu's Search Settings section held, and
+ * the AI Response switch is the one the AI settings also show. All are kept to
+ * their label, because the panel is a quick stop over the results and not a
+ * place to read.
  */
 export default function SearchSettingsMenu() {
   const [opened, setOpened] = useState(false);
@@ -51,6 +53,48 @@ export default function SearchSettingsMenu() {
   }, []);
 
   const items: DropdownPanelItem[] = [
+    {
+      id: "ai-response",
+      control: (
+        <Switch
+          checked={settings.enableAiResponse}
+          onChange={(event) =>
+            setSettings({
+              ...getSettings(),
+              enableAiResponse: event.currentTarget.checked,
+            })
+          }
+          size="xs"
+          label="AI Response"
+          labelPosition="left"
+          styles={{ labelWrapper: { width: "100%" } }}
+        />
+      ),
+    },
+    {
+      id: "text-search",
+      control: (
+        <Switch
+          {...form.getInputProps("enableTextSearch", { type: "checkbox" })}
+          size="xs"
+          label="Text results"
+          labelPosition="left"
+          styles={{ labelWrapper: { width: "100%" } }}
+        />
+      ),
+    },
+    {
+      id: "image-search",
+      control: (
+        <Switch
+          {...form.getInputProps("enableImageSearch", { type: "checkbox" })}
+          size="xs"
+          label="Image results"
+          labelPosition="left"
+          styles={{ labelWrapper: { width: "100%" } }}
+        />
+      ),
+    },
     {
       id: "results-limit",
       control: (
@@ -94,48 +138,6 @@ export default function SearchSettingsMenu() {
           searchable
           allowDeselect={false}
           comboboxProps={{ withinPortal: false }}
-        />
-      ),
-    },
-    {
-      id: "ai-response",
-      control: (
-        <Switch
-          checked={settings.enableAiResponse}
-          onChange={(event) =>
-            setSettings({
-              ...getSettings(),
-              enableAiResponse: event.currentTarget.checked,
-            })
-          }
-          size="xs"
-          label="AI Response"
-          labelPosition="left"
-          styles={{ labelWrapper: { width: "100%" } }}
-        />
-      ),
-    },
-    {
-      id: "text-search",
-      control: (
-        <Switch
-          {...form.getInputProps("enableTextSearch", { type: "checkbox" })}
-          size="xs"
-          label="Text results"
-          labelPosition="left"
-          styles={{ labelWrapper: { width: "100%" } }}
-        />
-      ),
-    },
-    {
-      id: "image-search",
-      control: (
-        <Switch
-          {...form.getInputProps("enableImageSearch", { type: "checkbox" })}
-          size="xs"
-          label="Image results"
-          labelPosition="left"
-          styles={{ labelWrapper: { width: "100%" } }}
         />
       ),
     },
